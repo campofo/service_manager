@@ -1,0 +1,110 @@
+{% extends "base/base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8 mx-auto text-center">
+        <div class="mb-5">
+            <h1 class="display-4 text-success fw-bold mb-3">
+                <i class="bi bi-tools me-3"></i>
+                Service Management System
+            </h1>
+            <p class="lead text-muted">
+                Professional equipment service tracking and inventory management for {{ COMPANY_NAME }}
+            </p>
+        </div>
+
+        {% if not current_user.is_authenticated %}
+            <div class="card bg-dark border-success">
+                <div class="card-body py-5">
+                    <h3 class="text-success mb-4">Welcome to FGL Service Manager</h3>
+                    <p class="mb-4">Please sign in to access the service management features.</p>
+                    <a href="{{ url_for('auth.login') }}" class="btn btn-success btn-lg">
+                        <i class="bi bi-box-arrow-in-right me-2"></i>Sign In
+                    </a>
+                </div>
+            </div>
+        {% else %}
+            <div class="row g-4">
+                <!-- Quick Actions -->
+                {% if current_user.has_any_role('Admin', 'Service Delivery Officer') %}
+                    <div class="col-md-6">
+                        <div class="card bg-dark border-success h-100">
+                            <div class="card-body text-center">
+                                <i class="bi bi-box-arrow-in-down text-success display-4 mb-3"></i>
+                                <h5 class="card-title">Device Intake</h5>
+                                <p class="card-text text-muted">Log new equipment for service</p>
+                                <a href="{{ url_for('service.intake') }}" class="btn btn-outline-success">
+                                    Start Intake Process
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <div class="card bg-dark border-success h-100">
+                            <div class="card-body text-center">
+                                <i class="bi bi-box-arrow-up text-success display-4 mb-3"></i>
+                                <h5 class="card-title">Device Collection</h5>
+                                <p class="card-text text-muted">Complete service and release equipment</p>
+                                <a href="{{ url_for('service.collection') }}" class="btn btn-outline-success">
+                                    Collection Process
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                {% endif %}
+                
+                {% if current_user.has_role('Admin') %}
+                    <div class="col-md-6">
+                        <div class="card bg-dark border-warning h-100">
+                            <div class="card-body text-center">
+                                <i class="bi bi-speedometer2 text-warning display-4 mb-3"></i>
+                                <h5 class="card-title">Admin Dashboard</h5>
+                                <p class="card-text text-muted">System overview and analytics</p>
+                                <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-warning">
+                                    View Dashboard
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <div class="card bg-dark border-info h-100">
+                            <div class="card-body text-center">
+                                <i class="bi bi-people text-info display-4 mb-3"></i>
+                                <h5 class="card-title">User Management</h5>
+                                <p class="card-text text-muted">Manage system users and permissions</p>
+                                <a href="{{ url_for('admin.users') }}" class="btn btn-outline-info">
+                                    Manage Users
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                {% endif %}
+
+                {% if current_user.has_any_role('Admin', 'Service Delivery Officer') %}
+                    <div class="col-md-12">
+                        <div class="card bg-dark border-secondary">
+                            <div class="card-body text-center">
+                                <i class="bi bi-boxes text-secondary display-4 mb-3"></i>
+                                <h5 class="card-title">Inventory Overview</h5>
+                                <p class="card-text text-muted">Track equipment status and location</p>
+                                <a href="{{ url_for('inventory.index') }}" class="btn btn-outline-secondary">
+                                    View Inventory
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="mt-5 pt-4 border-top border-secondary">
+                <p class="text-muted">
+                    <i class="bi bi-person-circle me-2"></i>
+                    Logged in as <strong>{{ current_user.name }}</strong> ({{ current_user.role.value }})
+                </p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
