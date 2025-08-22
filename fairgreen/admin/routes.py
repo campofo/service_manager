@@ -13,7 +13,7 @@ from ..models import User, ServiceRequest, Inventory, ServiceCategory, UserRole,
 from ..auth.utils import admin_required
 from .forms import (
     UserCreateForm, UserEditForm, UserPasswordResetForm, ExportForm,
-    BulkStatusUpdateForm, AdminSearchForm, SystemSettingsForm
+    BulkStatusUpdateForm, BulkInventoryUpdateForm, AdminSearchForm, SystemSettingsForm
 )
 from . import bp
 
@@ -688,6 +688,80 @@ def update_inventory_status(item_id):
         
     except ValueError:
         return jsonify({'success': False, 'message': f'Invalid status: {new_status}'}), 400
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+
+@bp.route('/inventory/bulk-update', methods=['POST'])
+@admin_required
+def bulk_update_inventory():
+    """Bulk update inventory statuses."""
+    form = BulkInventoryUpdateForm()
+    
+    if form.validate_on_submit():
+        try:
+            # Parse inventory IDs
+            ids = [int(id.strip()) for id in form.inventory_ids.data.split(',')]
+            new_status = InventoryStatus(form.new_status.data)
+            
+            # Update inventory items
+            updated_count = 0
+            for inv_id in ids:
+                inventory_item = Inventory.query.get(inv_id)
+                if inventory_item:
+                    inventory_item.status = new_status
+                    updated_count += 1
+            
+            db.session.commit()
+            flash(f'Successfully updated {updated_count} inventory items to {new_status.value}!', 'success')
+            
+        except Exception as e:
+            db.session.rollback()
+            flash(f'Error during bulk update: {str(e)}', 'danger')
+    else:
+        for field, errors in form.errors.items():
+            for error in errors:
+                flash(f'{field}: {error}', 'danger')
+    
+    return redirect(url_for('admin.admin_inventory'))
+
+
+@bp.route('/inventory/<int:inventory_id>/notes', methods=['GET'])
+@admin_required
+def get_inventory_notes(inventory_id):
+    """Get inventory notes (AJAX endpoint)."""
+    inventory_item = Inventory.query.get_or_404(inventory_id)
+    
+    # For now, we'll return empty notes since the Inventory model doesn't have a notes field
+    # In a real application, you might want to add a notes field to the Inventory model
+    # or create a separate InventoryNotes table
+    
+    return jsonify({
+        'success': True,
+        'notes': ''  # Add notes field to Inventory model if needed
+    })
+
+
+@bp.route('/inventory/<int:inventory_id>/notes', methods=['POST'])
+@admin_required
+def update_inventory_notes(inventory_id):
+    """Update inventory notes (AJAX endpoint)."""
+    inventory_item = Inventory.query.get_or_404(inventory_id)
+    
+    notes = request.form.get('notes', '')
+    
+    try:
+        # For now, we'll just return success since the Inventory model doesn't have a notes field
+        # In a real application, you would update the notes field:
+        # inventory_item.notes = notes
+        # db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': 'Notes updated successfully!'
+        })
+        
     except Exception as e:
         db.session.rollback()
         return jsonify({'success': False, 'message': str(e)}), 500

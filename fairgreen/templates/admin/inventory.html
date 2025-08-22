@@ -173,7 +173,7 @@
                             </thead>
                             <tbody>
                                 {% for item in inventory.items %}
-                                <tr class="{% if item.status.value == 'In Service' %}table-warning{% elif item.status.value == 'Ready' %}table-info{% elif item.status.value == 'Delivered' %}table-success{% endif %}">
+                                <tr class="{% if item.status.value == 'Under Repair' %}table-warning{% elif item.status.value == 'Returned' %}table-success{% endif %}">
                                     <td>
                                         <input type="checkbox" class="form-check-input inventory-checkbox" value="{{ item.id }}">
                                     </td>
@@ -194,9 +194,8 @@
                                         <select class="form-select form-select-sm inventory-status-select" 
                                                 data-inventory-id="{{ item.id }}" 
                                                 data-current-status="{{ item.status.value }}">
-                                            <option value="In Service" {{ 'selected' if item.status.value == 'In Service' else '' }}>In Service</option>
-                                            <option value="Ready" {{ 'selected' if item.status.value == 'Ready' else '' }}>Ready</option>
-                                            <option value="Delivered" {{ 'selected' if item.status.value == 'Delivered' else '' }}>Delivered</option>
+                                            <option value="Under Repair" {{ 'selected' if item.status.value == 'Under Repair' else '' }}>Under Repair</option>
+                                            <option value="Returned" {{ 'selected' if item.status.value == 'Returned' else '' }}>Returned</option>
                                         </select>
                                     </td>
                                     <td>{{ item.time_in.strftime('%m/%d/%Y %I:%M %p') }}</td>
@@ -309,9 +308,8 @@
                         <label for="bulkNewStatus" class="form-label">New Status</label>
                         <select class="form-select" id="bulkNewStatus" name="new_status" required>
                             <option value="">Select status...</option>
-                            <option value="In Service">In Service</option>
-                            <option value="Ready">Ready</option>
-                            <option value="Delivered">Delivered</option>
+                            <option value="Under Repair">Under Repair</option>
+                            <option value="Returned">Returned</option>
                         </select>
                     </div>
                     
@@ -456,11 +454,9 @@ function updateInventoryStatus(inventoryId, newStatus, selectElement) {
             // Update row styling based on status
             const row = selectElement.closest('tr');
             row.removeClass('table-warning table-info table-success');
-            if (newStatus === 'In Service') {
+            if (newStatus === 'Under Repair') {
                 row.addClass('table-warning');
-            } else if (newStatus === 'Ready') {
-                row.addClass('table-info');
-            } else if (newStatus === 'Delivered') {
+            } else if (newStatus === 'Returned') {
                 row.addClass('table-success');
             }
         } else {

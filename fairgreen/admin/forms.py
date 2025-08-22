@@ -243,3 +243,37 @@ class SystemSettingsForm(FlaskForm):
     ], default='30')
     
     submit = SubmitField('Save Settings')
+
+
+class BulkInventoryUpdateForm(FlaskForm):
+    """Form for bulk inventory status updates."""
+    
+    inventory_ids = StringField('Inventory IDs', validators=[
+        DataRequired(message='Please provide inventory IDs.')
+    ], render_kw={
+        'placeholder': 'Enter comma-separated inventory IDs (e.g., 1,2,3)',
+        'class': 'form-control'
+    })
+    
+    new_status = SelectField('New Status', validators=[
+        DataRequired(message='Please select new status.')
+    ], choices=[
+        ('Under Repair', 'Under Repair'),
+        ('Returned', 'Returned')
+    ])
+    
+    notes = TextAreaField('Bulk Update Notes', validators=[
+        Optional(),
+        Length(max=500, message='Notes cannot exceed 500 characters.')
+    ])
+    
+    submit = SubmitField('Update Selected Items')
+    
+    def validate_inventory_ids(self, inventory_ids):
+        """Validate inventory IDs format."""
+        try:
+            ids = [int(id.strip()) for id in inventory_ids.data.split(',')]
+            if not ids:
+                raise ValidationError('Please provide at least one inventory ID.')
+        except ValueError:
+            raise ValidationError('Inventory IDs must be comma-separated numbers.')
