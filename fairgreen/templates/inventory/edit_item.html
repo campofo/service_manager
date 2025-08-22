@@ -1,0 +1,491 @@
+{% extends "base/base.html" %}
+
+{% block content %}
+<div class="container">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1 class="h3 mb-0 text-gray-800">
+                    <i class="fas fa-edit me-2"></i>Edit Inventory Item #{{ item.id }}
+                </h1>
+                <div class="btn-group">
+                    <a href="{{ url_for('inventory.view_item', item_id=item.id) }}" class="btn btn-outline-info">
+                        <i class="fas fa-eye me-1"></i>View Item
+                    </a>
+                    <a href="{{ url_for('inventory.index') }}" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left me-1"></i>Back to Inventory
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        <i class="fas fa-info-circle me-2"></i>Item Information
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('inventory.edit_item', item_id=item.id) }}" id="editItemForm">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="equipment_name" class="form-label">Equipment Name <span class="text-danger">*</span></label>
+                                <input type="text" 
+                                       class="form-control" 
+                                       id="equipment_name" 
+                                       name="equipment_name" 
+                                       value="{{ item.equipment_name }}" 
+                                       required 
+                                       maxlength="100"
+                                       placeholder="Enter equipment name">
+                                <div class="form-text">The name or model of the equipment</div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="serial_number" class="form-label">Serial Number <span class="text-danger">*</span></label>
+                                <input type="text" 
+                                       class="form-control" 
+                                       id="serial_number" 
+                                       name="serial_number" 
+                                       value="{{ item.serial_number }}" 
+                                       required 
+                                       maxlength="50"
+                                       placeholder="Enter serial number">
+                                <div class="form-text">Unique identifier for this equipment</div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="status" class="form-label">Current Status <span class="text-danger">*</span></label>
+                                <select class="form-select" id="status" name="status" required>
+                                    <option value="">Select Status</option>
+                                    <option value="Under Repair" {% if item.status.value == 'Under Repair' %}selected{% endif %}>Under Repair</option>
+                                    <option value="Returned" {% if item.status.value == 'Returned' %}selected{% endif %}>Returned</option>
+                                </select>
+                                <div class="form-text">Current status of the item</div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="time_out" class="form-label">Time Out (Optional)</label>
+                                <input type="datetime-local" 
+                                       class="form-control" 
+                                       id="time_out" 
+                                       name="time_out" 
+                                       value="{% if item.time_out %}{{ item.time_out.strftime('%Y-%m-%dT%H:%M') }}{% endif %}">
+                                <div class="form-text">When the item was returned/completed (leave empty if still in service)</div>
+                            </div>
+
+                            <div class="col-12">
+                                <label for="notes" class="form-label">Internal Notes</label>
+                                <textarea class="form-control" 
+                                          id="notes" 
+                                          name="notes" 
+                                          rows="4" 
+                                          maxlength="1000"
+                                          placeholder="Add any relevant notes about this inventory item...">{{ item.notes or '' }}</textarea>
+                                <div class="form-text">Additional information about the item (max 1000 characters)</div>
+                                <div class="text-muted small mt-1">
+                                    <span id="charCount">{{ (item.notes|length) if item.notes else 0 }}</span>/1000 characters
+                                </div>
+                            </div>
+
+                            {% if item.service_request %}
+                            <div class="col-12">
+                                <div class="alert alert-info d-flex align-items-center">
+                                    <i class="fas fa-info-circle me-2"></i>
+                                    <div>
+                                        <strong>Associated Service Request:</strong> 
+                                        <a href="{{ url_for('service.view_request', request_id=item.service_request.id) }}" 
+                                           class="alert-link">
+                                            Request #{{ item.service_request.id }}
+                                        </a>
+                                        for {{ item.service_request.client.name }}
+                                    </div>
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+
+                        <hr class="my-4">
+
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <button type="submit" class="btn btn-primary me-2">
+                                    <i class="fas fa-save me-1"></i>Save Changes
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary" onclick="resetForm()">
+                                    <i class="fas fa-undo me-1"></i>Reset Form
+                                </button>
+                            </div>
+                            <div>
+                                <a href="{{ url_for('inventory.view_item', item_id=item.id) }}" class="btn btn-outline-info">
+                                    <i class="fas fa-eye me-1"></i>View Item
+                                </a>
+                                <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal">
+                                    <i class="fas fa-trash me-1"></i>Delete Item
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <!-- Item History Card -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        <i class="fas fa-history me-2"></i>Item History
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="timeline">
+                        <div class="timeline-item">
+                            <div class="timeline-marker bg-primary"></div>
+                            <div class="timeline-content">
+                                <h6 class="mb-1">Item Created</h6>
+                                <p class="text-muted small mb-0">
+                                    {{ item.created_at.strftime('%B %d, %Y at %I:%M %p') }}
+                                </p>
+                            </div>
+                        </div>
+                        
+                        {% if item.time_out %}
+                        <div class="timeline-item">
+                            <div class="timeline-marker bg-success"></div>
+                            <div class="timeline-content">
+                                <h6 class="mb-1">Item Returned</h6>
+                                <p class="text-muted small mb-0">
+                                    {{ item.time_out.strftime('%B %d, %Y at %I:%M %p') }}
+                                </p>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Stats Card -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        <i class="fas fa-chart-line me-2"></i>Quick Stats
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3 text-center">
+                        <div class="col-6">
+                            <div class="border rounded p-2">
+                                <h6 class="text-muted small mb-1">Time in Service</h6>
+                                {% if item.time_out %}
+                                    {% set duration_hours = (item.time_out - item.created_at).total_seconds() / 3600 %}
+                                {% else %}
+                                    {% set duration_hours = (current_time - item.created_at).total_seconds() / 3600 %}
+                                {% endif %}
+                                
+                                {% if duration_hours < 24 %}
+                                    <span class="h6 text-primary">{{ "%.1f"|format(duration_hours) }}h</span>
+                                {% else %}
+                                    <span class="h6 text-primary">{{ "%.1f"|format(duration_hours / 24) }}d</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="border rounded p-2">
+                                <h6 class="text-muted small mb-1">Status</h6>
+                                <span class="h6 
+                                    {% if item.status.value == 'Under Repair' %}text-warning
+                                    {% elif item.status.value == 'Returned' %}text-success
+                                    {% else %}text-secondary{% endif %}">
+                                    {{ item.status.value }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Help Card -->
+            <div class="card shadow">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        <i class="fas fa-question-circle me-2"></i>Need Help?
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <p class="small text-muted mb-3">
+                        Editing inventory items allows you to update equipment details, 
+                        status, and add internal notes for tracking purposes.
+                    </p>
+                    
+                    <div class="small">
+                        <strong>Status Options:</strong>
+                        <ul class="mb-2 ps-3">
+                            <li><strong>Under Repair:</strong> Item is currently being serviced</li>
+                            <li><strong>Returned:</strong> Item has been completed and returned</li>
+                        </ul>
+                        
+                        <strong>Tips:</strong>
+                        <ul class="mb-0 ps-3">
+                            <li>Serial numbers should be unique</li>
+                            <li>Use notes for tracking repair details</li>
+                            <li>Time Out is automatically set when status changes to "Returned"</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header border-0">
+                <h5 class="modal-title text-danger">
+                    <i class="fas fa-exclamation-triangle me-2"></i>Delete Inventory Item
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to delete this inventory item?</p>
+                <div class="alert alert-warning">
+                    <strong>Item Details:</strong><br>
+                    <strong>Equipment:</strong> {{ item.equipment_name }}<br>
+                    <strong>Serial Number:</strong> {{ item.serial_number }}<br>
+                    <strong>Status:</strong> {{ item.status.value }}
+                </div>
+                <p class="text-danger">
+                    <strong>Warning:</strong> This action cannot be undone. All associated data will be permanently deleted.
+                </p>
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form method="POST" action="{{ url_for('inventory.delete_item', item_id=item.id) }}" style="display: inline;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-trash me-1"></i>Delete Item
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script>
+// Character counter for notes field
+document.getElementById('notes').addEventListener('input', function() {
+    const charCount = this.value.length;
+    document.getElementById('charCount').textContent = charCount;
+    
+    // Change color based on character count
+    const charCountElement = document.getElementById('charCount');
+    if (charCount > 900) {
+        charCountElement.classList.add('text-danger');
+        charCountElement.classList.remove('text-warning');
+    } else if (charCount > 800) {
+        charCountElement.classList.add('text-warning');
+        charCountElement.classList.remove('text-danger');
+    } else {
+        charCountElement.classList.remove('text-warning', 'text-danger');
+    }
+});
+
+// Status change handler
+document.getElementById('status').addEventListener('change', function() {
+    const timeOutField = document.getElementById('time_out');
+    
+    if (this.value === 'Returned' && !timeOutField.value) {
+        // Auto-fill current timestamp when status is set to "Returned"
+        const now = new Date();
+        const timestamp = now.getFullYear() + '-' + 
+                         String(now.getMonth() + 1).padStart(2, '0') + '-' + 
+                         String(now.getDate()).padStart(2, '0') + 'T' + 
+                         String(now.getHours()).padStart(2, '0') + ':' + 
+                         String(now.getMinutes()).padStart(2, '0');
+        timeOutField.value = timestamp;
+        
+        // Show notification
+        showToast('info', 'Time Out automatically set to current time');
+    }
+});
+
+// Form validation
+document.getElementById('editItemForm').addEventListener('submit', function(e) {
+    const equipmentName = document.getElementById('equipment_name').value.trim();
+    const serialNumber = document.getElementById('serial_number').value.trim();
+    const status = document.getElementById('status').value;
+    
+    if (!equipmentName) {
+        e.preventDefault();
+        showToast('error', 'Equipment name is required');
+        document.getElementById('equipment_name').focus();
+        return;
+    }
+    
+    if (!serialNumber) {
+        e.preventDefault();
+        showToast('error', 'Serial number is required');
+        document.getElementById('serial_number').focus();
+        return;
+    }
+    
+    if (!status) {
+        e.preventDefault();
+        showToast('error', 'Status is required');
+        document.getElementById('status').focus();
+        return;
+    }
+    
+    // Show loading state
+    const submitBtn = this.querySelector('button[type="submit"]');
+    const originalText = submitBtn.innerHTML;
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Saving...';
+    submitBtn.disabled = true;
+    
+    // Re-enable button after a delay (in case of validation errors)
+    setTimeout(() => {
+        submitBtn.innerHTML = originalText;
+        submitBtn.disabled = false;
+    }, 3000);
+});
+
+// Reset form function
+function resetForm() {
+    if (confirm('Are you sure you want to reset all changes? This will restore the original values.')) {
+        document.getElementById('editItemForm').reset();
+        // Reset character count
+        const notesField = document.getElementById('notes');
+        document.getElementById('charCount').textContent = notesField.value.length;
+        showToast('info', 'Form has been reset');
+    }
+}
+
+// Toast notification function
+function showToast(type, message) {
+    const alertClass = type === 'success' ? 'alert-success' : 
+                      type === 'error' ? 'alert-danger' : 
+                      type === 'warning' ? 'alert-warning' : 'alert-info';
+    
+    const alert = `<div class="alert ${alertClass} alert-dismissible fade show position-fixed" 
+                         style="top: 20px; right: 20px; z-index: 9999; min-width: 300px;">
+                        ${message}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                   </div>`;
+    
+    document.body.insertAdjacentHTML('beforeend', alert);
+    
+    // Auto-dismiss after 4 seconds
+    setTimeout(() => {
+        const alertElement = document.querySelector('.alert');
+        if (alertElement) {
+            alertElement.style.opacity = '0';
+            setTimeout(() => alertElement.remove(), 150);
+        }
+    }, 4000);
+}
+
+// Validate serial number uniqueness (optional enhancement)
+document.getElementById('serial_number').addEventListener('blur', function() {
+    const serialNumber = this.value.trim();
+    const originalSerial = '{{ item.serial_number }}';
+    
+    if (serialNumber && serialNumber !== originalSerial) {
+        // You could add an AJAX call here to check for duplicates
+        // For now, just show a reminder
+        if (serialNumber.length < 3) {
+            showToast('warning', 'Serial number should be at least 3 characters long');
+        }
+    }
+});
+
+// Initialize tooltips if Bootstrap tooltips are available
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize any tooltips
+    const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    if (window.bootstrap && bootstrap.Tooltip) {
+        tooltipTriggerList.map(function (tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl);
+        });
+    }
+});
+</script>
+
+<style>
+/* Timeline styles */
+.timeline {
+    position: relative;
+    padding-left: 30px;
+}
+
+.timeline::before {
+    content: '';
+    position: absolute;
+    left: 10px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: #e9ecef;
+}
+
+.timeline-item {
+    position: relative;
+    margin-bottom: 20px;
+}
+
+.timeline-item:last-child {
+    margin-bottom: 0;
+}
+
+.timeline-marker {
+    position: absolute;
+    left: -24px;
+    top: 0;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    box-shadow: 0 0 0 2px #e9ecef;
+}
+
+.timeline-content {
+    padding-left: 10px;
+}
+
+/* Form enhancements */
+.form-control:focus,
+.form-select:focus {
+    border-color: #86b7fe;
+    box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+}
+
+/* Character counter styling */
+#charCount.text-warning {
+    font-weight: bold;
+}
+
+#charCount.text-danger {
+    font-weight: bold;
+}
+
+/* Card hover effect */
+.card:hover {
+    transform: translateY(-2px);
+    transition: transform 0.2s ease-in-out;
+}
+
+/* Button loading state */
+.btn:disabled {
+    opacity: 0.7;
+}
+</style>
+{% endblock %}

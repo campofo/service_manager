@@ -5,7 +5,7 @@ from flask_login import current_user, login_user, logout_user, login_required
 from ..extensions import db
 from ..models import User, UserRole
 from . import bp
-from .forms import LoginForm, RegistrationForm, ChangePasswordForm, ProfileForm
+from .forms import LoginForm, RegistrationForm, ChangePasswordForm, ProfileForm, ForgotPasswordForm, ResetPasswordForm
 from .utils import admin_required
 
 
@@ -50,19 +50,25 @@ def logout():
 
 
 @bp.route('/register', methods=['GET', 'POST'])
-@admin_required
 def register():
-    """User registration (Admin only)."""
+    """User registration."""
+    # Prevent logged in users from accessing registration
+    if current_user.is_authenticated:
+        return redirect(url_for('index'))
+        
     form = RegistrationForm()
     
     if form.validate_on_submit():
-        # Convert role string to enum
-        role_value = form.role.data
-        role_enum = None
-        for role in UserRole:
-            if role.value == role_value:
-                role_enum = role
-                break
+        # Convert role string to enum, default to CLIENT for public registration
+        role_value = form.role.data if form.role.data else UserRole.CLIENT.value
+        role_enum = UserRole.CLIENT  # Default role for public registration
+        
+        # Only admins can assign different roles
+        if current_user.is_authenticated and current_user.role == UserRole.ADMIN:
+            for role in UserRole:
+                if role.value == role_value:
+                    role_enum = role
+                    break
         
         user = User(
             name=form.name.data,
@@ -75,10 +81,10 @@ def register():
         db.session.add(user)
         db.session.commit()
         
-        flash(f'User {user.name} has been registered successfully.', 'success')
-        return redirect(url_for('admin.users'))
+        flash(f'Account created successfully! Please log in.', 'success')
+        return redirect(url_for('auth.login'))
     
-    return render_template('auth/register.html', title='Register User', form=form)
+    return render_template('auth/register.html', title='Create Account', form=form)
 
 
 @bp.route('/profile', methods=['GET', 'POST'])
@@ -119,6 +125,71 @@ def change_password():
             flash('Current password is incorrect.', 'error')
     
     return render_template('auth/change_password.html', title='Change Password', form=form)
+
+
+@bp.route('/forgot-password', methods=['GET', 'POST'])
+def forgot_password():
+    """Forgot password form."""
+    if current_user.is_authenticated:
+        return redirect(url_for('index'))
+    
+    form = ForgotPasswordForm()
+    
+    if form.validate_on_submit():
+        user = User.query.filter_by(email=form.email.data.lower()).first()
+        
+        if user:
+            # Generate reset token
+            token = user.generate_reset_token()
+            
+            # In a real application, you would send this via email
+            # For now, we'll show the reset link in the flash message
+            reset_url = url_for('auth.reset_password', token=token, _external=True)
+            flash(
+                f'Password reset instructions have been sent to your email. '
+                f'For testing purposes, your reset link is: {reset_url}',
+                'info'
+            )
+        else:
+            # Don't reveal if email exists for security
+            flash(
+                'If an account with that email exists, you will receive password reset instructions.',
+                'info'
+            )
+        
+        return redirect(url_for('auth.login'))
+    
+    return render_template('auth/forgot_password.html', title='Forgot Password', form=form)
+
+
+@bp.route('/reset-password/<token>', methods=['GET', 'POST'])
+def reset_password(token):
+    """Reset password with token."""
+    if current_user.is_authenticated:
+        return redirect(url_for('index'))
+    
+    user = User.verify_reset_token(token)
+    if not user:
+        flash('Invalid or expired reset token.', 'error')
+        return redirect(url_for('auth.forgot_password'))
+    
+    form = ResetPasswordForm()
+    
+    if form.validate_on_submit():
+        user.set_password(form.password.data)
+        
+        # Mark token as used
+        from ..models import PasswordResetToken
+        reset_token = PasswordResetToken.query.filter_by(token=token).first()
+        if reset_token:
+            reset_token.mark_as_used()
+        
+        db.session.commit()
+        
+        flash('Your password has been reset successfully. Please log in.', 'success')
+        return redirect(url_for('auth.login'))
+    
+    return render_template('auth/reset_password.html', title='Reset Password', form=form)
 
 
 @bp.route('/users')

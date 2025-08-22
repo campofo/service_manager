@@ -1,0 +1,238 @@
+{% extends "base/base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8 mx-auto">
+        <div class="card bg-dark border-success">
+            <div class="card-header bg-success text-dark">
+                <h4 class="mb-0">
+                    <i class="bi bi-box-arrow-in-down me-2"></i>
+                    Device Intake Form
+                </h4>
+            </div>
+            <div class="card-body">
+                <form method="POST" class="needs-validation" novalidate>
+                    {{ form.hidden_tag() }}
+                    
+                    <!-- Client Information Section -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h5 class="text-success mb-3">
+                                <i class="bi bi-person-circle me-2"></i>
+                                Client Information
+                            </h5>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            {{ form.client_name.label(class="form-label text-success") }}
+                            {{ form.client_name(class="form-control bg-dark border-success text-light") }}
+                            {% if form.client_name.errors %}
+                                {% for error in form.client_name.errors %}
+                                    <div class="text-danger small mt-1">{{ error }}</div>
+                                {% endfor %}
+                            {% endif %}
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            {{ form.client_phone.label(class="form-label text-success") }}
+                            {{ form.client_phone(class="form-control bg-dark border-success text-light") }}
+                            {% if form.client_phone.errors %}
+                                {% for error in form.client_phone.errors %}
+                                    <div class="text-danger small mt-1">{{ error }}</div>
+                                {% endfor %}
+                            {% endif %}
+                        </div>
+                        
+                        <div class="col-12 mb-3">
+                            {{ form.client_email.label(class="form-label text-success") }}
+                            {{ form.client_email(class="form-control bg-dark border-success text-light") }}
+                            {% if form.client_email.errors %}
+                                {% for error in form.client_email.errors %}
+                                    <div class="text-danger small mt-1">{{ error }}</div>
+                                {% endfor %}
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <!-- Equipment Information Section -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h5 class="text-success mb-3">
+                                <i class="bi bi-pc-display me-2"></i>
+                                Equipment Information
+                            </h5>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            {{ form.equipment_name.label(class="form-label text-success") }}
+                            {{ form.equipment_name(class="form-control bg-dark border-success text-light") }}
+                            {% if form.equipment_name.errors %}
+                                {% for error in form.equipment_name.errors %}
+                                    <div class="text-danger small mt-1">{{ error }}</div>
+                                {% endfor %}
+                            {% endif %}
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            {{ form.serial_number.label(class="form-label text-success") }}
+                            {{ form.serial_number(class="form-control bg-dark border-success text-light") }}
+                            {% if form.serial_number.errors %}
+                                {% for error in form.serial_number.errors %}
+                                    <div class="text-danger small mt-1">{{ error }}</div>
+                                {% endfor %}
+                            {% endif %}
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            {{ form.service_category.label(class="form-label text-success") }}
+                            {{ form.service_category(class="form-select bg-dark border-success text-light") }}
+                            {% if form.service_category.errors %}
+                                {% for error in form.service_category.errors %}
+                                    <div class="text-danger small mt-1">{{ error }}</div>
+                                {% endfor %}
+                            {% endif %}
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            {{ form.time_in.label(class="form-label text-success") }}
+                            {{ form.time_in(class="form-control bg-dark border-success text-light") }}
+                            {% if form.time_in.errors %}
+                                {% for error in form.time_in.errors %}
+                                    <div class="text-danger small mt-1">{{ error }}</div>
+                                {% endfor %}
+                            {% endif %}
+                        </div>
+                        
+                        <div class="col-12 mb-3">
+                            {{ form.fault_description.label(class="form-label text-success") }}
+                            {{ form.fault_description(class="form-control bg-dark border-success text-light", rows="4") }}
+                            {% if form.fault_description.errors %}
+                                {% for error in form.fault_description.errors %}
+                                    <div class="text-danger small mt-1">{{ error }}</div>
+                                {% endfor %}
+                            {% endif %}
+                        </div>
+                        
+                        <div class="col-12 mb-3">
+                            {{ form.notes.label(class="form-label text-muted") }}
+                            {{ form.notes(class="form-control bg-dark border-secondary text-light", rows="3") }}
+                            <div class="form-text text-muted">Optional additional notes</div>
+                            {% if form.notes.errors %}
+                                {% for error in form.notes.errors %}
+                                    <div class="text-danger small mt-1">{{ error }}</div>
+                                {% endfor %}
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <!-- Digital Signature Section -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h5 class="text-success mb-3">
+                                <i class="bi bi-pen me-2"></i>
+                                Client Digital Signature
+                            </h5>
+                            <div class="mb-3">
+                                <label class="form-label text-success">Please sign below to acknowledge device intake</label>
+                                <div class="signature-container">
+                                    <canvas id="signaturePad" class="signature-pad" width="600" height="200"></canvas>
+                                    <div class="mt-2">
+                                        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="clearSignature()">
+                                            <i class="bi bi-eraser me-1"></i>Clear Signature
+                                        </button>
+                                    </div>
+                                </div>
+                                {{ form.digital_signature_in() }}
+                                {% if form.digital_signature_in.errors %}
+                                    {% for error in form.digital_signature_in.errors %}
+                                        <div class="text-danger small mt-1">{{ error }}</div>
+                                    {% endfor %}
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Service Agreement Section -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <div class="card border-warning bg-dark">
+                                <div class="card-body">
+                                    <h6 class="text-warning">
+                                        <i class="bi bi-file-earmark-text me-2"></i>
+                                        Service Agreement
+                                    </h6>
+                                    <p class="small text-muted mb-3">
+                                        By checking the box below, the client acknowledges that:
+                                    </p>
+                                    <ul class="small text-muted">
+                                        <li>The equipment has been delivered in the described condition</li>
+                                        <li>{{ COMPANY_NAME }} is not responsible for data loss during service</li>
+                                        <li>Service charges may apply depending on the type of repair</li>
+                                        <li>Equipment left uncollected for more than 30 days may be disposed of</li>
+                                        <li>The client will provide proper identification when collecting the equipment</li>
+                                    </ul>
+                                    <div class="form-check mt-3">
+                                        {{ form.service_agreement(class="form-check-input") }}
+                                        {{ form.service_agreement.label(class="form-check-label text-success") }}
+                                        <strong>I accept the service agreement terms and conditions</strong>
+                                    </div>
+                                    {% if form.service_agreement.errors %}
+                                        {% for error in form.service_agreement.errors %}
+                                            <div class="text-danger small mt-1">{{ error }}</div>
+                                        {% endfor %}
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Submit Button -->
+                    <div class="row">
+                        <div class="col-12 d-grid">
+                            {{ form.submit(class="btn btn-success btn-lg") }}
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize signature pad
+    const canvas = document.getElementById('signaturePad');
+    const signaturePad = new FGLServiceManager.SignaturePad(canvas);
+    const signatureInput = document.getElementById('digital_signature_in');
+    
+    // Save signature data when form is submitted
+    document.querySelector('form').addEventListener('submit', function(e) {
+        const signatureData = signaturePad.getDataURL();
+        if (signatureData && signatureData !== 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==') {
+            signatureInput.value = signatureData;
+        }
+    });
+    
+    // Set current datetime for time_in field
+    const timeInField = document.getElementById('time_in');
+    if (timeInField && !timeInField.value) {
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const day = String(now.getDate()).padStart(2, '0');
+        const hours = String(now.getHours()).padStart(2, '0');
+        const minutes = String(now.getMinutes()).padStart(2, '0');
+        timeInField.value = `${year}-${month}-${day}T${hours}:${minutes}`;
+    }
+});
+
+function clearSignature() {
+    const canvas = document.getElementById('signaturePad');
+    const context = canvas.getContext('2d');
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    document.getElementById('digital_signature_in').value = '';
+}
+</script>
+{% endblock %}

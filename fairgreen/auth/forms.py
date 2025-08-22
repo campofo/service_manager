@@ -39,9 +39,8 @@ class RegistrationForm(FlaskForm):
         Length(min=10, max=20, message='Phone number must be between 10 and 20 characters.')
     ])
     
-    role = SelectField('Role', validators=[
-        DataRequired(message='Please select a role.')
-    ], choices=[
+    role = SelectField('Role', validators=[], choices=[
+        ('', 'Select Role (Optional)'),
         (UserRole.CLIENT.value, 'Client'),
         (UserRole.OFFICER.value, 'Service Delivery Officer'),
         (UserRole.ADMIN.value, 'Admin')
@@ -84,6 +83,33 @@ class ChangePasswordForm(FlaskForm):
     ])
     
     submit = SubmitField('Change Password')
+
+
+class ForgotPasswordForm(FlaskForm):
+    """Forgot password form."""
+    
+    email = StringField('Email', validators=[
+        DataRequired(message='Email is required.'),
+        Email(message='Please enter a valid email address.')
+    ])
+    
+    submit = SubmitField('Send Password Reset Email')
+
+
+class ResetPasswordForm(FlaskForm):
+    """Reset password form."""
+    
+    password = PasswordField('New Password', validators=[
+        DataRequired(message='Password is required.'),
+        Length(min=8, message='Password must be at least 8 characters long.')
+    ])
+    
+    password2 = PasswordField('Confirm New Password', validators=[
+        DataRequired(message='Please confirm your password.'),
+        EqualTo('password', message='Passwords must match.')
+    ])
+    
+    submit = SubmitField('Reset Password')
 
 
 class ProfileForm(FlaskForm):

@@ -1,0 +1,544 @@
+{% extends "base/base.html" %}
+
+{% block head %}
+{{ super() }}
+<!-- DataTables CSS -->
+<link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/1.13.7/css/dataTables.bootstrap5.min.css">
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1 class="h3 mb-0 text-gray-800">
+                    <i class="fas fa-boxes me-2"></i>Inventory Management
+                </h1>
+                <div class="btn-group">
+                    <a href="{{ url_for('admin.export_data') }}" class="btn btn-outline-success">
+                        <i class="fas fa-download me-1"></i>Export
+                    </a>
+                    <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#bulkStatusModal">
+                        <i class="fas fa-edit me-1"></i>Bulk Status Update
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-primary shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Total Items</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ total_items }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-boxes fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-success shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">In Service</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ in_service_count }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-wrench fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-warning shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Ready</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ ready_count }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-check-circle fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-info shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Delivered</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ delivered_count }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-truck fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter and Search Row -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow">
+                <div class="card-header">
+                    <h6 class="m-0 font-weight-bold text-primary">Filters and Search</h6>
+                </div>
+                <div class="card-body">
+                    <form method="GET" class="row g-3">
+                        <div class="col-md-3">
+                            <label for="search" class="form-label">Search</label>
+                            <input type="text" class="form-control" id="search" name="search" 
+                                   value="{{ search }}" placeholder="Equipment, serial number...">
+                        </div>
+                        <div class="col-md-2">
+                            <label for="status" class="form-label">Status</label>
+                            <select class="form-select" id="status" name="status">
+                                <option value="all" {{ 'selected' if status_filter == 'all' else '' }}>All Status</option>
+                                <option value="in_service" {{ 'selected' if status_filter == 'in_service' else '' }}>In Service</option>
+                                <option value="ready" {{ 'selected' if status_filter == 'ready' else '' }}>Ready</option>
+                                <option value="delivered" {{ 'selected' if status_filter == 'delivered' else '' }}>Delivered</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label for="equipment_type" class="form-label">Equipment Type</label>
+                            <select class="form-select" id="equipment_type" name="equipment_type">
+                                <option value="all" {{ 'selected' if equipment_filter == 'all' else '' }}>All Types</option>
+                                {% for equipment in equipment_types %}
+                                <option value="{{ equipment }}" {{ 'selected' if equipment_filter == equipment else '' }}>{{ equipment }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label for="date_from" class="form-label">From Date</label>
+                            <input type="date" class="form-control" id="date_from" name="date_from" value="{{ date_from }}">
+                        </div>
+                        <div class="col-md-3 d-flex align-items-end">
+                            <button type="submit" class="btn btn-primary me-2">
+                                <i class="fas fa-search me-1"></i>Search
+                            </button>
+                            <a href="{{ url_for('admin.admin_inventory') }}" class="btn btn-outline-secondary">
+                                <i class="fas fa-times me-1"></i>Clear
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Inventory Table -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        Inventory Items ({{ inventory.total }} total)
+                    </h6>
+                </div>
+                <div class="card-body">
+                    {% if inventory.items %}
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover" id="inventoryTable">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>
+                                        <input type="checkbox" id="selectAllInventory" class="form-check-input">
+                                    </th>
+                                    <th>ID</th>
+                                    <th>Equipment</th>
+                                    <th>Serial Number</th>
+                                    <th>Client</th>
+                                    <th>Status</th>
+                                    <th>Time In</th>
+                                    <th>Duration</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in inventory.items %}
+                                <tr class="{% if item.status.value == 'In Service' %}table-warning{% elif item.status.value == 'Ready' %}table-info{% elif item.status.value == 'Delivered' %}table-success{% endif %}">
+                                    <td>
+                                        <input type="checkbox" class="form-check-input inventory-checkbox" value="{{ item.id }}">
+                                    </td>
+                                    <td>{{ item.id }}</td>
+                                    <td>{{ item.equipment_name }}</td>
+                                    <td>{{ item.serial_number }}</td>
+                                    <td>
+                                        {% if item.service_request and item.service_request.client %}
+                                        <div>
+                                            <strong>{{ item.service_request.client.name }}</strong><br>
+                                            <small class="text-muted">{{ item.service_request.client.phone }}</small>
+                                        </div>
+                                        {% else %}
+                                        <span class="text-muted">No client assigned</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <select class="form-select form-select-sm inventory-status-select" 
+                                                data-inventory-id="{{ item.id }}" 
+                                                data-current-status="{{ item.status.value }}">
+                                            <option value="In Service" {{ 'selected' if item.status.value == 'In Service' else '' }}>In Service</option>
+                                            <option value="Ready" {{ 'selected' if item.status.value == 'Ready' else '' }}>Ready</option>
+                                            <option value="Delivered" {{ 'selected' if item.status.value == 'Delivered' else '' }}>Delivered</option>
+                                        </select>
+                                    </td>
+                                    <td>{{ item.time_in.strftime('%m/%d/%Y %I:%M %p') }}</td>
+                                    <td>
+                                        {% if item.time_out %}
+                                            {% set duration = (item.time_out - item.time_in).total_seconds() / 3600 %}
+                                            {{ "%.1f"|format(duration) }}h
+                                        {% else %}
+                                            {% set duration_days = (moment().utc() - item.time_in).days %}
+                                            <span class="{% if duration_days > 7 %}text-danger{% elif duration_days > 3 %}text-warning{% else %}text-info{% endif %}">
+                                                {{ duration_days }}d
+                                            </span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            {% if item.service_request %}
+                                            <a href="{{ url_for('service.view_request', request_id=item.service_request.id) }}" 
+                                               class="btn btn-outline-info btn-sm" title="View Service Request">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                            {% endif %}
+                                            <button type="button" class="btn btn-outline-success btn-sm" 
+                                                    onclick="updateInventoryNotes({{ item.id }}, '{{ item.equipment_name }}')" 
+                                                    title="Add Notes">
+                                                <i class="fas fa-sticky-note"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Pagination -->
+                    {% if inventory.pages > 1 %}
+                    <nav aria-label="Inventory pagination" class="mt-4">
+                        <ul class="pagination justify-content-center">
+                            {% if inventory.has_prev %}
+                                <li class="page-item">
+                                    <a class="page-link" href="{{ url_for('admin.admin_inventory', page=inventory.prev_num, status=status_filter, search=search, equipment_type=equipment_filter, date_from=date_from) }}">
+                                        <i class="fas fa-chevron-left"></i>
+                                    </a>
+                                </li>
+                            {% endif %}
+                            
+                            {% for page_num in inventory.iter_pages() %}
+                                {% if page_num %}
+                                    {% if page_num != inventory.page %}
+                                        <li class="page-item">
+                                            <a class="page-link" href="{{ url_for('admin.admin_inventory', page=page_num, status=status_filter, search=search, equipment_type=equipment_filter, date_from=date_from) }}">
+                                                {{ page_num }}
+                                            </a>
+                                        </li>
+                                    {% else %}
+                                        <li class="page-item active">
+                                            <span class="page-link">{{ page_num }}</span>
+                                        </li>
+                                    {% endif %}
+                                {% else %}
+                                    <li class="page-item disabled">
+                                        <span class="page-link">...</span>
+                                    </li>
+                                {% endif %}
+                            {% endfor %}
+                            
+                            {% if inventory.has_next %}
+                                <li class="page-item">
+                                    <a class="page-link" href="{{ url_for('admin.admin_inventory', page=inventory.next_num, status=status_filter, search=search, equipment_type=equipment_filter, date_from=date_from) }}">
+                                        <i class="fas fa-chevron-right"></i>
+                                    </a>
+                                </li>
+                            {% endif %}
+                        </ul>
+                    </nav>
+                    {% endif %}
+                    {% else %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-boxes fa-3x text-muted mb-3"></i>
+                        <h5 class="text-muted">No inventory items found</h5>
+                        <p class="text-muted">Try adjusting your search criteria.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bulk Status Update Modal -->
+<div class="modal fade" id="bulkStatusModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Bulk Update Inventory Status</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('admin.bulk_update_inventory') }}">
+                <div class="modal-body">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    
+                    <div class="mb-3">
+                        <label for="bulkInventoryIds" class="form-label">Selected Inventory IDs</label>
+                        <input type="text" class="form-control" id="bulkInventoryIds" name="inventory_ids" readonly>
+                        <div class="form-text">Select items from the table below or enter comma-separated IDs manually.</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="bulkNewStatus" class="form-label">New Status</label>
+                        <select class="form-select" id="bulkNewStatus" name="new_status" required>
+                            <option value="">Select status...</option>
+                            <option value="In Service">In Service</option>
+                            <option value="Ready">Ready</option>
+                            <option value="Delivered">Delivered</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="bulkNotes" class="form-label">Bulk Update Notes</label>
+                        <textarea class="form-control" id="bulkNotes" name="notes" rows="3" 
+                                  placeholder="Optional notes for this bulk update..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-edit me-1"></i>Update Status
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Inventory Notes Modal -->
+<div class="modal fade" id="inventoryNotesModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Update Inventory Notes</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="inventoryNotesForm" method="POST">
+                <div class="modal-body">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    
+                    <div class="mb-3">
+                        <label for="inventoryEquipmentName" class="form-label">Equipment</label>
+                        <input type="text" class="form-control" id="inventoryEquipmentName" readonly>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="inventoryNotes" class="form-label">Internal Notes</label>
+                        <textarea class="form-control" id="inventoryNotes" name="notes" rows="4" 
+                                  placeholder="Add internal notes about this inventory item..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save me-1"></i>Save Notes
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<!-- DataTables JS -->
+<script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
+<script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/1.13.7/js/dataTables.bootstrap5.min.js"></script>
+
+<script>
+$(document).ready(function() {
+    // Initialize DataTable
+    $('#inventoryTable').DataTable({
+        "order": [[ 1, "desc" ]],
+        "pageLength": 25,
+        "responsive": true,
+        "dom": '<"d-flex justify-content-between"lf>rtip',
+        "language": {
+            "search": "_INPUT_",
+            "searchPlaceholder": "Search inventory...",
+            "lengthMenu": "Show _MENU_ items per page",
+            "info": "Showing _START_ to _END_ of _TOTAL_ items",
+            "infoEmpty": "No inventory items found",
+            "infoFiltered": "(filtered from _MAX_ total items)"
+        },
+        "columnDefs": [
+            { "orderable": false, "targets": [0, 8] } // Checkbox and actions columns not sortable
+        ]
+    });
+
+    // Select all checkbox functionality
+    $('#selectAllInventory').change(function() {
+        $('.inventory-checkbox').prop('checked', this.checked);
+        updateBulkInventoryIds();
+    });
+
+    // Individual checkbox functionality
+    $('.inventory-checkbox').change(function() {
+        updateBulkInventoryIds();
+        
+        // Update select all checkbox
+        const totalCheckboxes = $('.inventory-checkbox').length;
+        const checkedCheckboxes = $('.inventory-checkbox:checked').length;
+        $('#selectAllInventory').prop('checked', totalCheckboxes === checkedCheckboxes);
+    });
+
+    // Status change functionality
+    $('.inventory-status-select').change(function() {
+        const inventoryId = $(this).data('inventory-id');
+        const newStatus = $(this).val();
+        const currentStatus = $(this).data('current-status');
+        
+        if (newStatus !== currentStatus) {
+            updateInventoryStatus(inventoryId, newStatus, $(this));
+        }
+    });
+});
+
+function updateBulkInventoryIds() {
+    const selectedIds = [];
+    $('.inventory-checkbox:checked').each(function() {
+        selectedIds.push($(this).val());
+    });
+    $('#bulkInventoryIds').val(selectedIds.join(','));
+}
+
+function updateInventoryStatus(inventoryId, newStatus, selectElement) {
+    const originalStatus = selectElement.data('current-status');
+    
+    // Show loading state
+    selectElement.prop('disabled', true);
+    
+    fetch(`{{ url_for('admin.update_inventory_status', inventory_id=0) }}`.replace('0', inventoryId), {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': $('meta[name=csrf-token]').attr('content')
+        },
+        body: JSON.stringify({ status: newStatus })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Update the data attribute
+            selectElement.data('current-status', newStatus);
+            
+            // Show success message
+            showToast('success', data.message);
+            
+            // Update row styling based on status
+            const row = selectElement.closest('tr');
+            row.removeClass('table-warning table-info table-success');
+            if (newStatus === 'In Service') {
+                row.addClass('table-warning');
+            } else if (newStatus === 'Ready') {
+                row.addClass('table-info');
+            } else if (newStatus === 'Delivered') {
+                row.addClass('table-success');
+            }
+        } else {
+            // Revert to original status
+            selectElement.val(originalStatus);
+            showToast('error', data.message);
+        }
+    })
+    .catch(error => {
+        // Revert to original status
+        selectElement.val(originalStatus);
+        showToast('error', 'Error updating status: ' + error.message);
+    })
+    .finally(() => {
+        selectElement.prop('disabled', false);
+    });
+}
+
+function updateInventoryNotes(inventoryId, equipmentName) {
+    document.getElementById('inventoryEquipmentName').value = equipmentName;
+    document.getElementById('inventoryNotesForm').action = `{{ url_for('admin.update_inventory_notes', inventory_id=0) }}`.replace('0', inventoryId);
+    
+    // Load existing notes if available
+    fetch(`{{ url_for('admin.get_inventory_notes', inventory_id=0) }}`.replace('0', inventoryId))
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            document.getElementById('inventoryNotes').value = data.notes || '';
+        }
+    })
+    .catch(error => {
+        console.log('Could not load existing notes:', error);
+    });
+    
+    const notesModal = new bootstrap.Modal(document.getElementById('inventoryNotesModal'));
+    notesModal.show();
+}
+
+function showToast(type, message) {
+    // Simple toast notification
+    const alertClass = type === 'success' ? 'alert-success' : 'alert-danger';
+    const alert = `<div class="alert ${alertClass} alert-dismissible fade show position-fixed" 
+                         style="top: 20px; right: 20px; z-index: 9999;">
+                        ${message}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                   </div>`;
+    
+    $('body').append(alert);
+    
+    // Auto-dismiss after 3 seconds
+    setTimeout(() => {
+        $('.alert').fadeOut();
+    }, 3000);
+}
+
+// Handle inventory notes form submission
+$('#inventoryNotesForm').submit(function(e) {
+    e.preventDefault();
+    
+    const form = $(this);
+    const formData = new FormData(form[0]);
+    
+    fetch(form.attr('action'), {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showToast('success', data.message);
+            bootstrap.Modal.getInstance(document.getElementById('inventoryNotesModal')).hide();
+        } else {
+            showToast('error', data.message);
+        }
+    })
+    .catch(error => {
+        showToast('error', 'Error updating notes: ' + error.message);
+    });
+});
+</script>
+{% endblock %}

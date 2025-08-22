@@ -1,0 +1,172 @@
+{% extends "base/base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card bg-dark border-success">
+            <div class="card-header bg-success text-dark">
+                <h4 class="mb-0">
+                    <i class="bi bi-box-arrow-up me-2"></i>
+                    Device Collection
+                </h4>
+            </div>
+            <div class="card-body">
+                <!-- Search Form -->
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <h5 class="text-success mb-3">
+                            <i class="bi bi-search me-2"></i>
+                            Search for Service Request
+                        </h5>
+                        <form method="POST" class="row g-3">
+                            {{ search_form.hidden_tag() }}
+                            
+                            <div class="col-md-6">
+                                {{ search_form.search_query.label(class="form-label text-success") }}
+                                {{ search_form.search_query(class="form-control bg-dark border-success text-light") }}
+                                {% if search_form.search_query.errors %}
+                                    {% for error in search_form.search_query.errors %}
+                                        <div class="text-danger small mt-1">{{ error }}</div>
+                                    {% endfor %}
+                                {% endif %}
+                            </div>
+                            
+                            <div class="col-md-4">
+                                {{ search_form.search_type.label(class="form-label text-success") }}
+                                {{ search_form.search_type(class="form-select bg-dark border-success text-light") }}
+                            </div>
+                            
+                            <div class="col-md-2 d-flex align-items-end">
+                                {{ search_form.submit(class="btn btn-success w-100") }}
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                
+                <!-- Search Results -->
+                {% if search_results %}
+                <div class="row">
+                    <div class="col-12">
+                        <h5 class="text-success mb-3">
+                            <i class="bi bi-list-ul me-2"></i>
+                            Search Results ({{ search_results|length }} found)
+                        </h5>
+                        
+                        <div class="table-responsive">
+                            <table class="table table-dark table-hover">
+                                <thead class="table-success">
+                                    <tr>
+                                        <th>Request #</th>
+                                        <th>Client</th>
+                                        <th>Equipment</th>
+                                        <th>Serial Number</th>
+                                        <th>Status</th>
+                                        <th>Date In</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for request in search_results %}
+                                    <tr>
+                                        <td>
+                                            <strong class="text-success">#{{ request.id }}</strong>
+                                        </td>
+                                        <td>
+                                            <div>{{ request.client.name }}</div>
+                                            <small class="text-muted">{{ request.client.phone }}</small>
+                                        </td>
+                                        <td>{{ request.equipment_name }}</td>
+                                        <td>
+                                            <code class="text-info">{{ request.serial_number }}</code>
+                                        </td>
+                                        <td>
+                                            <span class="badge status-badge">{{ request.status.value }}</span>
+                                        </td>
+                                        <td>
+                                            <small>{{ request.time_in.strftime('%Y-%m-%d %H:%M') }}</small>
+                                        </td>
+                                        <td>
+                                            <a href="{{ url_for('service.complete_collection', request_id=request.id) }}" 
+                                               class="btn btn-success btn-sm">
+                                                <i class="bi bi-check-circle me-1"></i>
+                                                Complete Collection
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                {% elif search_form.search_query.data %}
+                <div class="row">
+                    <div class="col-12">
+                        <div class="alert alert-info">
+                            <i class="bi bi-info-circle me-2"></i>
+                            No pending service requests found for "{{ search_form.search_query.data }}".
+                        </div>
+                    </div>
+                </div>
+                {% else %}
+                <div class="row">
+                    <div class="col-12">
+                        <div class="alert alert-secondary">
+                            <i class="bi bi-search me-2"></i>
+                            Enter a search term to find pending service requests for collection.
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Quick Links -->
+        <div class="row mt-4">
+            <div class="col-md-6">
+                <div class="card bg-dark border-secondary">
+                    <div class="card-body text-center">
+                        <i class="bi bi-list-check text-secondary display-6 mb-2"></i>
+                        <h6>View All Requests</h6>
+                        <p class="small text-muted">Browse all service requests</p>
+                        <a href="{{ url_for('service.list_requests') }}" class="btn btn-outline-secondary">
+                            View All
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card bg-dark border-warning">
+                    <div class="card-body text-center">
+                        <i class="bi bi-box-arrow-in-down text-warning display-6 mb-2"></i>
+                        <h6>New Device Intake</h6>
+                        <p class="small text-muted">Log a new device for service</p>
+                        <a href="{{ url_for('service.intake') }}" class="btn btn-outline-warning">
+                            New Intake
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Focus on search input
+    const searchInput = document.getElementById('search_query');
+    if (searchInput) {
+        searchInput.focus();
+    }
+    
+    // Apply status badge styling
+    const statusBadges = document.querySelectorAll('.status-badge');
+    statusBadges.forEach(function(badge) {
+        const status = badge.textContent.trim().toLowerCase().replace(/\s+/g, '-');
+        badge.classList.add(`badge-status-${status}`);
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,179 @@
+{% extends "base/base.html" %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow">
+                <div class="card-header">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="fas fa-download me-2"></i>Export Data to Excel
+                        </h5>
+                        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-secondary btn-sm">
+                            <i class="fas fa-arrow-left me-1"></i>Back to Dashboard
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <div class="alert alert-info">
+                                <i class="fas fa-info-circle me-2"></i>
+                                <strong>Export Options:</strong> Choose the type of data you want to export and configure your filters.
+                                The exported Excel file will include all relevant information formatted for analysis.
+                            </div>
+                        </div>
+                    </div>
+
+                    <form method="POST" novalidate>
+                        {{ form.hidden_tag() }}
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                {{ form.data_type.label(class="form-label") }}
+                                {{ form.data_type(class="form-select" + (" is-invalid" if form.data_type.errors else ""), id="dataType") }}
+                                {% if form.data_type.errors %}
+                                    <div class="invalid-feedback">
+                                        {% for error in form.data_type.errors %}
+                                            {{ error }}
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                {{ form.date_from.label(class="form-label") }}
+                                {{ form.date_from(class="form-control" + (" is-invalid" if form.date_from.errors else "")) }}
+                                {% if form.date_from.errors %}
+                                    <div class="invalid-feedback">
+                                        {% for error in form.date_from.errors %}
+                                            {{ error }}
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                {{ form.date_to.label(class="form-label") }}
+                                {{ form.date_to(class="form-control" + (" is-invalid" if form.date_to.errors else "")) }}
+                                {% if form.date_to.errors %}
+                                    <div class="invalid-feedback">
+                                        {% for error in form.date_to.errors %}
+                                            {{ error }}
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <!-- Status Filters (only for service requests) -->
+                        <div id="statusFilters" class="row mb-3" style="display: none;">
+                            <div class="col-12">
+                                <label class="form-label">Include Status Types:</label>
+                                <div class="row">
+                                    <div class="col-md-4">
+                                        <div class="form-check">
+                                            {{ form.include_pending(class="form-check-input") }}
+                                            {{ form.include_pending.label(class="form-check-label") }}
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="form-check">
+                                            {{ form.include_in_progress(class="form-check-input") }}
+                                            {{ form.include_in_progress.label(class="form-check-label") }}
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="form-check">
+                                            {{ form.include_completed(class="form-check-input") }}
+                                            {{ form.include_completed.label(class="form-check-label") }}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="d-flex justify-content-between">
+                                    <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-secondary">
+                                        <i class="fas fa-times me-1"></i>Cancel
+                                    </a>
+                                    {{ form.submit(class="btn btn-success") }}
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Export Preview Modal -->
+<div class="modal fade" id="exportPreviewModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Export Preview</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="exportPreviewContent">
+                    <!-- Preview content will be loaded here -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-success" onclick="proceedWithExport()">
+                    <i class="fas fa-download me-1"></i>Download Excel File
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const dataTypeSelect = document.getElementById('dataType');
+    const statusFilters = document.getElementById('statusFilters');
+    
+    // Show/hide status filters based on data type
+    function toggleStatusFilters() {
+        if (dataTypeSelect.value === 'service_requests') {
+            statusFilters.style.display = 'block';
+        } else {
+            statusFilters.style.display = 'none';
+        }
+    }
+    
+    dataTypeSelect.addEventListener('change', toggleStatusFilters);
+    toggleStatusFilters(); // Initial call
+    
+    // Form submission with loading state
+    const form = document.querySelector('form');
+    const submitBtn = form.querySelector('input[type=\"submit\"]');
+    
+    form.addEventListener('submit', function() {
+        submitBtn.disabled = true;
+        submitBtn.value = 'Generating Export...';
+        
+        // Show loading spinner
+        const spinner = document.createElement('i');
+        spinner.className = 'fas fa-spinner fa-spin me-1';
+        submitBtn.insertBefore(spinner, submitBtn.firstChild);
+    });
+});
+
+function proceedWithExport() {
+    // This would trigger the actual export download
+    document.querySelector('form').submit();
+}
+</script>
+{% endblock %}

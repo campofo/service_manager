@@ -5,7 +5,7 @@ import logging
 from logging.handlers import RotatingFileHandler
 from flask import Flask, render_template
 from .config import config
-from .extensions import db, migrate, login_manager, csrf
+from .extensions import db, migrate, login_manager, csrf, jwt, limiter
 
 
 def create_app(config_name=None):
@@ -22,6 +22,8 @@ def create_app(config_name=None):
     migrate.init_app(app, db)
     login_manager.init_app(app)
     csrf.init_app(app)
+    jwt.init_app(app)
+    limiter.init_app(app)
     
     # Import models to register them
     from . import models
@@ -38,6 +40,9 @@ def create_app(config_name=None):
     
     from .api import bp as api_bp
     app.register_blueprint(api_bp, url_prefix='/api/v1')
+    
+    # Exempt API routes from CSRF protection
+    csrf.exempt(api_bp)
     
     from .admin import bp as admin_bp
     app.register_blueprint(admin_bp, url_prefix='/admin')

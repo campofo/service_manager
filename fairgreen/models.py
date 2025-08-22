@@ -1,7 +1,8 @@
 """Database models for Fairgreen Service Management System."""
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from enum import Enum
+import secrets
 from flask_login import UserMixin
 from werkzeug.security import generate_password_hash, check_password_hash
 from .extensions import db
@@ -44,6 +45,8 @@ class User(UserMixin, db.Model):
     # Relationships
     service_requests = db.relationship('ServiceRequest', backref='client', lazy='dynamic',
                                      foreign_keys='ServiceRequest.client_id')
+    password_reset_tokens = db.relationship('PasswordResetToken', backref='user', lazy='dynamic',
+                                           cascade='all, delete-orphan')
     
     def set_password(self, password):
         """Hash and set user password."""
@@ -63,8 +66,59 @@ class User(UserMixin, db.Model):
         """Check if user has any of the specified roles."""
         return any(self.has_role(role) for role in roles)
     
+    def generate_reset_token(self):
+        """Generate a password reset token."""
+        # Invalidate any existing tokens
+        PasswordResetToken.query.filter_by(user_id=self.id).delete()
+        
+        # Create new token
+        token = PasswordResetToken(
+            user_id=self.id,
+            token=secrets.token_urlsafe(32),
+            expires_at=datetime.utcnow() + timedelta(hours=1)
+        )
+        db.session.add(token)
+        db.session.commit()
+        return token.token
+    
+    @staticmethod
+    def verify_reset_token(token):
+        """Verify a password reset token and return the user."""
+        reset_token = PasswordResetToken.query.filter_by(token=token).first()
+        if reset_token and reset_token.is_valid():
+            return reset_token.user
+        return None
+    
     def __repr__(self):
         return f'<User {self.email}>'
+
+
+class PasswordResetToken(db.Model):
+    """Password reset tokens for secure password recovery."""
+    
+    __tablename__ = 'password_reset_tokens'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    token = db.Column(db.String(255), unique=True, nullable=False, index=True)
+    expires_at = db.Column(db.DateTime, nullable=False)
+    used_at = db.Column(db.DateTime, nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    def is_valid(self):
+        """Check if token is valid (not expired and not used)."""
+        return (
+            datetime.utcnow() < self.expires_at and
+            self.used_at is None
+        )
+    
+    def mark_as_used(self):
+        """Mark token as used."""
+        self.used_at = datetime.utcnow()
+        db.session.commit()
+    
+    def __repr__(self):
+        return f'<PasswordResetToken {self.token[:8]}...>'
 
 
 class ServiceCategory(db.Model):

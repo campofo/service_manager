@@ -1,0 +1,497 @@
+{% extends "base/base.html" %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1 class="h3 mb-0 text-gray-800">
+                    <i class="fas fa-cog me-2"></i>System Settings
+                </h1>
+                <div>
+                    <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left me-1"></i>Back to Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-xl-8 col-lg-10">
+            <div class="card shadow">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Application Configuration</h6>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('admin.system_settings') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        
+                        <!-- General Settings Section -->
+                        <div class="mb-4">
+                            <h5 class="mb-3 text-primary">
+                                <i class="fas fa-building me-2"></i>General Settings
+                            </h5>
+                            
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="company_name" class="form-label">Company Name</label>
+                                    <input type="text" class="form-control" id="company_name" name="company_name" 
+                                           value="{{ settings.get('company_name', 'FairGreen Service Co.') }}" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="company_phone" class="form-label">Company Phone</label>
+                                    <input type="tel" class="form-control" id="company_phone" name="company_phone" 
+                                           value="{{ settings.get('company_phone', '') }}">
+                                </div>
+                                <div class="col-12">
+                                    <label for="company_address" class="form-label">Company Address</label>
+                                    <textarea class="form-control" id="company_address" name="company_address" rows="2">{{ settings.get('company_address', '') }}</textarea>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="company_email" class="form-label">Company Email</label>
+                                    <input type="email" class="form-control" id="company_email" name="company_email" 
+                                           value="{{ settings.get('company_email', '') }}">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="company_website" class="form-label">Company Website</label>
+                                    <input type="url" class="form-control" id="company_website" name="company_website" 
+                                           value="{{ settings.get('company_website', '') }}">
+                                </div>
+                            </div>
+                        </div>
+
+                        <hr>
+
+                        <!-- Business Hours Section -->
+                        <div class="mb-4">
+                            <h5 class="mb-3 text-primary">
+                                <i class="fas fa-clock me-2"></i>Business Hours
+                            </h5>
+                            
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="business_hours_start" class="form-label">Opening Time</label>
+                                    <input type="time" class="form-control" id="business_hours_start" name="business_hours_start" 
+                                           value="{{ settings.get('business_hours_start', '08:00') }}">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="business_hours_end" class="form-label">Closing Time</label>
+                                    <input type="time" class="form-control" id="business_hours_end" name="business_hours_end" 
+                                           value="{{ settings.get('business_hours_end', '17:00') }}">
+                                </div>
+                                <div class="col-12">
+                                    <label for="business_days" class="form-label">Business Days</label>
+                                    <div class="row">
+                                        {% set business_days = settings.get('business_days', 'Monday,Tuesday,Wednesday,Thursday,Friday').split(',') %}
+                                        {% for day in ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] %}
+                                        <div class="col-md-3 col-6 mb-2">
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" id="day_{{ day.lower() }}" 
+                                                       name="business_days" value="{{ day }}" 
+                                                       {{ 'checked' if day in business_days else '' }}>
+                                                <label class="form-check-label" for="day_{{ day.lower() }}">
+                                                    {{ day }}
+                                                </label>
+                                            </div>
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <hr>
+
+                        <!-- Service Settings Section -->
+                        <div class="mb-4">
+                            <h5 class="mb-3 text-primary">
+                                <i class="fas fa-wrench me-2"></i>Service Settings
+                            </h5>
+                            
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="default_service_charge" class="form-label">Default Service Charge ($)</label>
+                                    <input type="number" class="form-control" id="default_service_charge" name="default_service_charge" 
+                                           step="0.01" min="0" value="{{ settings.get('default_service_charge', '50.00') }}">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="tax_rate" class="form-label">Tax Rate (%)</label>
+                                    <input type="number" class="form-control" id="tax_rate" name="tax_rate" 
+                                           step="0.01" min="0" max="100" value="{{ settings.get('tax_rate', '8.25') }}">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="service_warranty_days" class="form-label">Service Warranty (Days)</label>
+                                    <input type="number" class="form-control" id="service_warranty_days" name="service_warranty_days" 
+                                           min="0" value="{{ settings.get('service_warranty_days', '30') }}">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="max_service_days" class="form-label">Max Service Duration (Days)</label>
+                                    <input type="number" class="form-control" id="max_service_days" name="max_service_days" 
+                                           min="1" value="{{ settings.get('max_service_days', '14') }}">
+                                </div>
+                            </div>
+                        </div>
+
+                        <hr>
+
+                        <!-- Notification Settings Section -->
+                        <div class="mb-4">
+                            <h5 class="mb-3 text-primary">
+                                <i class="fas fa-bell me-2"></i>Notification Settings
+                            </h5>
+                            
+                            <div class="row g-3">
+                                <div class="col-12">
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" id="enable_sms_notifications" 
+                                               name="enable_sms_notifications" value="true" 
+                                               {{ 'checked' if settings.get('enable_sms_notifications', True) else '' }}>
+                                        <label class="form-check-label" for="enable_sms_notifications">
+                                            Enable SMS Notifications
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-12">
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" id="enable_email_notifications" 
+                                               name="enable_email_notifications" value="true" 
+                                               {{ 'checked' if settings.get('enable_email_notifications', True) else '' }}>
+                                        <label class="form-check-label" for="enable_email_notifications">
+                                            Enable Email Notifications
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="notification_email" class="form-label">Notification Email</label>
+                                    <input type="email" class="form-control" id="notification_email" name="notification_email" 
+                                           value="{{ settings.get('notification_email', '') }}" 
+                                           placeholder="admin@yourcompany.com">
+                                    <div class="form-text">Email address for system notifications</div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="auto_remind_days" class="form-label">Auto Reminder After (Days)</label>
+                                    <input type="number" class="form-control" id="auto_remind_days" name="auto_remind_days" 
+                                           min="1" value="{{ settings.get('auto_remind_days', '7') }}">
+                                    <div class="form-text">Send automatic reminders to clients</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <hr>
+
+                        <!-- System Preferences Section -->
+                        <div class="mb-4">
+                            <h5 class="mb-3 text-primary">
+                                <i class="fas fa-sliders-h me-2"></i>System Preferences
+                            </h5>
+                            
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="default_items_per_page" class="form-label">Default Items Per Page</label>
+                                    <select class="form-select" id="default_items_per_page" name="default_items_per_page">
+                                        {% set per_page = settings.get('default_items_per_page', 25) %}
+                                        <option value="10" {{ 'selected' if per_page == 10 else '' }}>10</option>
+                                        <option value="25" {{ 'selected' if per_page == 25 else '' }}>25</option>
+                                        <option value="50" {{ 'selected' if per_page == 50 else '' }}>50</option>
+                                        <option value="100" {{ 'selected' if per_page == 100 else '' }}>100</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="timezone" class="form-label">System Timezone</label>
+                                    <select class="form-select" id="timezone" name="timezone">
+                                        {% set current_tz = settings.get('timezone', 'UTC') %}
+                                        <option value="UTC" {{ 'selected' if current_tz == 'UTC' else '' }}>UTC</option>
+                                        <option value="US/Eastern" {{ 'selected' if current_tz == 'US/Eastern' else '' }}>Eastern Time</option>
+                                        <option value="US/Central" {{ 'selected' if current_tz == 'US/Central' else '' }}>Central Time</option>
+                                        <option value="US/Mountain" {{ 'selected' if current_tz == 'US/Mountain' else '' }}>Mountain Time</option>
+                                        <option value="US/Pacific" {{ 'selected' if current_tz == 'US/Pacific' else '' }}>Pacific Time</option>
+                                    </select>
+                                </div>
+                                <div class="col-12">
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" id="enable_audit_logging" 
+                                               name="enable_audit_logging" value="true" 
+                                               {{ 'checked' if settings.get('enable_audit_logging', True) else '' }}>
+                                        <label class="form-check-label" for="enable_audit_logging">
+                                            Enable Audit Logging
+                                        </label>
+                                        <div class="form-text">Track all user actions for security and compliance</div>
+                                    </div>
+                                </div>
+                                <div class="col-12">
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" id="require_service_approval" 
+                                               name="require_service_approval" value="true" 
+                                               {{ 'checked' if settings.get('require_service_approval', False) else '' }}>
+                                        <label class="form-check-label" for="require_service_approval">
+                                            Require Admin Approval for Service Completion
+                                        </label>
+                                        <div class="form-text">Require administrator approval before marking requests as completed</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <hr>
+
+                        <!-- Data Retention Section -->
+                        <div class="mb-4">
+                            <h5 class="mb-3 text-primary">
+                                <i class="fas fa-database me-2"></i>Data Retention
+                            </h5>
+                            
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="completed_request_retention_days" class="form-label">Completed Request Retention (Days)</label>
+                                    <input type="number" class="form-control" id="completed_request_retention_days" 
+                                           name="completed_request_retention_days" min="30" 
+                                           value="{{ settings.get('completed_request_retention_days', '365') }}">
+                                    <div class="form-text">How long to keep completed service requests</div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="audit_log_retention_days" class="form-label">Audit Log Retention (Days)</label>
+                                    <input type="number" class="form-control" id="audit_log_retention_days" 
+                                           name="audit_log_retention_days" min="90" 
+                                           value="{{ settings.get('audit_log_retention_days', '1095') }}">
+                                    <div class="form-text">How long to keep audit logs (minimum 90 days)</div>
+                                </div>
+                                <div class="col-12">
+                                    <div class="alert alert-info">
+                                        <i class="fas fa-info-circle me-2"></i>
+                                        <strong>Note:</strong> Data retention policies help manage storage space and comply with regulations. 
+                                        Deleted data cannot be recovered.
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <hr>
+
+                        <!-- Security Settings Section -->
+                        <div class="mb-4">
+                            <h5 class="mb-3 text-primary">
+                                <i class="fas fa-shield-alt me-2"></i>Security Settings
+                            </h5>
+                            
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="session_timeout_hours" class="form-label">Session Timeout (Hours)</label>
+                                    <input type="number" class="form-control" id="session_timeout_hours" 
+                                           name="session_timeout_hours" min="1" max="24" 
+                                           value="{{ settings.get('session_timeout_hours', '8') }}">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="max_login_attempts" class="form-label">Max Login Attempts</label>
+                                    <input type="number" class="form-control" id="max_login_attempts" 
+                                           name="max_login_attempts" min="3" max="10" 
+                                           value="{{ settings.get('max_login_attempts', '5') }}">
+                                </div>
+                                <div class="col-12">
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" id="require_password_change" 
+                                               name="require_password_change" value="true" 
+                                               {{ 'checked' if settings.get('require_password_change', False) else '' }}>
+                                        <label class="form-check-label" for="require_password_change">
+                                            Require Password Change Every 90 Days
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-12">
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" id="enable_two_factor" 
+                                               name="enable_two_factor" value="true" 
+                                               {{ 'checked' if settings.get('enable_two_factor', False) else '' }}>
+                                        <label class="form-check-label" for="enable_two_factor">
+                                            Enable Two-Factor Authentication (Future Feature)
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <hr>
+
+                        <!-- Backup and Maintenance Section -->
+                        <div class="mb-4">
+                            <h5 class="mb-3 text-primary">
+                                <i class="fas fa-save me-2"></i>Backup and Maintenance
+                            </h5>
+                            
+                            <div class="row g-3">
+                                <div class="col-12">
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" id="enable_auto_backup" 
+                                               name="enable_auto_backup" value="true" 
+                                               {{ 'checked' if settings.get('enable_auto_backup', True) else '' }}>
+                                        <label class="form-check-label" for="enable_auto_backup">
+                                            Enable Automatic Daily Backups
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="backup_retention_days" class="form-label">Backup Retention (Days)</label>
+                                    <input type="number" class="form-control" id="backup_retention_days" 
+                                           name="backup_retention_days" min="7" 
+                                           value="{{ settings.get('backup_retention_days', '30') }}">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="maintenance_window" class="form-label">Maintenance Window</label>
+                                    <input type="time" class="form-control" id="maintenance_window" name="maintenance_window" 
+                                           value="{{ settings.get('maintenance_window', '02:00') }}">
+                                    <div class="form-text">Preferred time for system maintenance</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Submit Button -->
+                        <div class="d-flex justify-content-end">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="fas fa-save me-2"></i>Save Settings
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Settings Info Sidebar -->
+        <div class="col-xl-4 col-lg-2">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Settings Information</h6>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <h6 class="text-primary">
+                            <i class="fas fa-info-circle me-1"></i>Important Notes
+                        </h6>
+                        <ul class="list-unstyled small text-muted">
+                            <li class="mb-2">
+                                <i class="fas fa-circle fa-xs me-2"></i>
+                                Settings changes take effect immediately after saving
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-circle fa-xs me-2"></i>
+                                Business hours affect automatic notification timing
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-circle fa-xs me-2"></i>
+                                Data retention policies cannot be undone
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="mb-3">
+                        <h6 class="text-primary">
+                            <i class="fas fa-clock me-1"></i>Last Updated
+                        </h6>
+                        <p class="small text-muted mb-0">
+                            {{ settings.get('last_updated', 'Never') }}
+                        </p>
+                    </div>
+
+                    <div class="mb-3">
+                        <h6 class="text-primary">
+                            <i class="fas fa-user me-1"></i>Updated By
+                        </h6>
+                        <p class="small text-muted mb-0">
+                            {{ settings.get('updated_by', 'System') }}
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Actions Card -->
+            <div class="card shadow">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Quick Actions</h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="{{ url_for('admin.export_data') }}" class="btn btn-outline-success btn-sm">
+                            <i class="fas fa-download me-1"></i>Export Data
+                        </a>
+                        <a href="{{ url_for('admin.reports') }}" class="btn btn-outline-info btn-sm">
+                            <i class="fas fa-chart-bar me-1"></i>View Reports
+                        </a>
+                        <a href="{{ url_for('admin.system_info') }}" class="btn btn-outline-warning btn-sm">
+                            <i class="fas fa-info-circle me-1"></i>System Info
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script>
+$(document).ready(function() {
+    // Form validation
+    $('form').on('submit', function(e) {
+        let isValid = true;
+        
+        // Validate required fields
+        $(this).find('input[required], select[required]').each(function() {
+            if (!$(this).val()) {
+                isValid = false;
+                $(this).addClass('is-invalid');
+            } else {
+                $(this).removeClass('is-invalid');
+            }
+        });
+        
+        // Validate business hours
+        const startTime = $('#business_hours_start').val();
+        const endTime = $('#business_hours_end').val();
+        
+        if (startTime && endTime && startTime >= endTime) {
+            isValid = false;
+            $('#business_hours_end').addClass('is-invalid');
+            showToast('error', 'Closing time must be after opening time');
+        }
+        
+        // Validate at least one business day is selected
+        const checkedDays = $('input[name="business_days"]:checked').length;
+        if (checkedDays === 0) {
+            isValid = false;
+            showToast('error', 'Please select at least one business day');
+        }
+        
+        if (!isValid) {
+            e.preventDefault();
+        }
+    });
+    
+    // Real-time validation feedback
+    $('#business_hours_end').on('change', function() {
+        const startTime = $('#business_hours_start').val();
+        const endTime = $(this).val();
+        
+        if (startTime && endTime && startTime >= endTime) {
+            $(this).addClass('is-invalid');
+        } else {
+            $(this).removeClass('is-invalid');
+        }
+    });
+});
+
+function showToast(type, message) {
+    const alertClass = type === 'success' ? 'alert-success' : 'alert-danger';
+    const alert = `<div class="alert ${alertClass} alert-dismissible fade show position-fixed" 
+                         style="top: 20px; right: 20px; z-index: 9999;">
+                        ${message}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                   </div>`;
+    
+    $('body').append(alert);
+    
+    setTimeout(() => {
+        $('.alert').fadeOut();
+    }, 3000);
+}
+</script>
+{% endblock %}

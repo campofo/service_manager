@@ -1,0 +1,80 @@
+{% extends "base/base.html" %}
+
+{% block title %}Access Forbidden - Fairgreen Service Management{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-lg-6 col-md-8">
+            <div class="text-center py-5">
+                <div class="error-403">
+                    <h1 class="display-1 text-warning">403</h1>
+                </div>
+                <h2 class="h4 text-gray-900 mb-4">Access Forbidden</h2>
+                <p class="text-gray-500 mb-4">
+                    You don't have permission to access this resource. This area is restricted to authorized users only.
+                </p>
+                <div class="alert alert-warning text-start" role="alert">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    <strong>Restricted Access:</strong> If you believe you should have access to this page, 
+                    please contact your administrator or log in with appropriate credentials.
+                </div>
+                <div class="mb-4">
+                    {% if current_user.is_authenticated %}
+                        <a href="{{ url_for('index') }}" class="btn btn-success">
+                            <i class="fas fa-home me-2"></i>Return Home
+                        </a>
+                        <a href="javascript:history.back()" class="btn btn-outline-secondary">
+                            <i class="fas fa-arrow-left me-2"></i>Go Back
+                        </a>
+                    {% else %}
+                        <a href="{{ url_for('auth.login') }}" class="btn btn-primary">
+                            <i class="fas fa-sign-in-alt me-2"></i>Login
+                        </a>
+                        <a href="{{ url_for('index') }}" class="btn btn-outline-secondary">
+                            <i class="fas fa-home me-2"></i>Return Home
+                        </a>
+                    {% endif %}
+                </div>
+                <div class="mt-4">
+                    <p class="text-muted small">
+                        Need access? Contact your system administrator for assistance.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script>
+// Add some animation to the error page
+document.addEventListener('DOMContentLoaded', function() {
+    const errorNumber = document.querySelector('.display-1');
+    if (errorNumber) {
+        errorNumber.style.animation = 'shake 1s ease-in-out infinite alternate';
+    }
+});
+</script>
+
+<style>
+@keyframes shake {
+    0% { transform: translateX(0); }
+    25% { transform: translateX(-2px); }
+    50% { transform: translateX(2px); }
+    75% { transform: translateX(-2px); }
+    100% { transform: translateX(0); }
+}
+
+.error-403 {
+    margin-bottom: 2rem;
+}
+
+.display-1 {
+    font-weight: 700;
+    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+}
+</style>
+{% endblock %}

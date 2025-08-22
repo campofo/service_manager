@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-bs-theme="dark">
+<html lang="en" data-bs-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -22,7 +22,7 @@
 </head>
 <body>
     <!-- Navigation -->
-    <nav class="navbar navbar-expand-lg navbar-dark bg-dark border-bottom border-success">
+    <nav class="navbar navbar-expand-lg border-bottom border-success">
         <div class="container">
             <a class="navbar-brand fw-bold text-success" href="{{ url_for('index') }}">
                 <i class="bi bi-tools me-2"></i>
@@ -82,6 +82,21 @@
                 </ul>
                 
                 <ul class="navbar-nav">
+                    <!-- Theme Toggle Button -->
+                    <li class="nav-item me-2">
+                        <button 
+                            id="theme-toggle" 
+                            class="theme-toggle" 
+                            type="button" 
+ 
+                            data-bs-placement="bottom" 
+                            title="Switch theme"
+                            aria-label="Toggle theme"
+                        >
+                            <i id="theme-toggle-icon" class="bi bi-moon"></i>
+                        </button>
+                    </li>
+                    
                     {% if current_user.is_authenticated %}
                         <li class="nav-item dropdown">
                             <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
@@ -115,7 +130,7 @@
     <!-- Flash Messages -->
     {% with messages = get_flashed_messages(with_categories=true) %}
         {% if messages %}
-            <div class="container mt-3">
+            <div id="alerts-container" class="container mt-3">
                 {% for category, message in messages %}
                     <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show" role="alert">
                         {% if category == 'success' %}
@@ -132,6 +147,9 @@
                     </div>
                 {% endfor %}
             </div>
+        {% else %}
+            <!-- Empty alerts container for JS-generated alerts -->
+            <div id="alerts-container" class="container mt-3" style="display: none;"></div>
         {% endif %}
     {% endwith %}
 
@@ -141,7 +159,7 @@
     </main>
 
     <!-- Footer -->
-    <footer class="bg-dark text-light py-4 mt-auto border-top border-success">
+    <footer class="py-4 mt-auto border-top border-success">
         <div class="container">
             <div class="row">
                 <div class="col-md-8">

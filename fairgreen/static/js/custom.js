@@ -1,6 +1,65 @@
 // Custom JavaScript for Fairgreen Service Management System
 
+// Theme Management System
+const Theme = {
+    key: 'fgl-theme',
+    
+    init() {
+        // Get saved theme or default to 'light' as the new default
+        const stored = localStorage.getItem(this.key) || 'light';
+        document.documentElement.setAttribute('data-bs-theme', stored);
+        this.updateToggleIcon(stored);
+        this.updateTooltip(stored);
+    },
+    
+    toggle() {
+        const currentTheme = document.documentElement.getAttribute('data-bs-theme');
+        const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+        
+        // Apply the new theme
+        document.documentElement.setAttribute('data-bs-theme', newTheme);
+        localStorage.setItem(this.key, newTheme);
+        
+        // Update UI elements
+        this.updateToggleIcon(newTheme);
+        this.updateTooltip(newTheme);
+        
+        // Add a smooth transition effect
+        document.body.style.transition = 'background-color 0.3s ease, color 0.3s ease';
+        setTimeout(() => {
+            document.body.style.transition = '';
+        }, 300);
+    },
+    
+    updateToggleIcon(theme) {
+        const icon = document.getElementById('theme-toggle-icon');
+        if (icon) {
+            icon.className = theme === 'dark' ? 'bi bi-sun' : 'bi bi-moon';
+        }
+    },
+    
+    updateTooltip(theme) {
+        const button = document.getElementById('theme-toggle');
+        if (button) {
+            const tooltip = bootstrap.Tooltip.getInstance(button);
+            const newTitle = `Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`;
+            button.setAttribute('title', newTitle);
+            if (tooltip) {
+                tooltip.setContent({ '.tooltip-inner': newTitle });
+            }
+        }
+    }
+};
+
 document.addEventListener('DOMContentLoaded', function() {
+    // Initialize theme management
+    Theme.init();
+    
+    // Add event listener for theme toggle
+    const themeToggle = document.getElementById('theme-toggle');
+    if (themeToggle) {
+        themeToggle.addEventListener('click', () => Theme.toggle());
+    }
     // Auto-hide alerts after 5 seconds
     const alerts = document.querySelectorAll('.alert:not(.alert-permanent)');
     alerts.forEach(function(alert) {

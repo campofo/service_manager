@@ -1,0 +1,221 @@
+{% extends "base/base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-10 mx-auto">
+        <div class="card bg-dark border-success">
+            <div class="card-header bg-success text-dark">
+                <h4 class="mb-0">
+                    <i class="bi bi-check-circle me-2"></i>
+                    Complete Device Collection - Request #{{ service_request.id }}
+                </h4>
+            </div>
+            <div class="card-body">
+                <!-- Service Request Summary -->
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <h5 class="text-success mb-3">
+                            <i class="bi bi-info-circle me-2"></i>
+                            Service Request Details
+                        </h5>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="card bg-dark border-secondary">
+                                    <div class="card-body">
+                                        <h6 class="text-info">Client Information</h6>
+                                        <p class="mb-1"><strong>{{ service_request.client.name }}</strong></p>
+                                        <p class="mb-1 text-muted">{{ service_request.client.phone }}</p>
+                                        <p class="mb-0 text-muted">{{ service_request.client.email }}</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="card bg-dark border-secondary">
+                                    <div class="card-body">
+                                        <h6 class="text-info">Equipment Information</h6>
+                                        <p class="mb-1"><strong>{{ service_request.equipment_name }}</strong></p>
+                                        <p class="mb-1 text-muted">S/N: {{ service_request.serial_number }}</p>
+                                        <p class="mb-0">
+                                            <span class="badge status-badge">{{ service_request.status.value }}</span>
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row mt-3">
+                            <div class="col-12">
+                                <div class="card bg-dark border-secondary">
+                                    <div class="card-body">
+                                        <h6 class="text-info">Service Details</h6>
+                                        <p class="mb-2"><strong>Fault Description:</strong></p>
+                                        <p class="mb-2 text-muted">{{ service_request.fault_description }}</p>
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <p class="mb-1"><strong>Time In:</strong></p>
+                                                <p class="text-muted">{{ service_request.time_in.strftime('%Y-%m-%d %H:%M') }}</p>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <p class="mb-1"><strong>Duration:</strong></p>
+                                                <p class="text-muted">{{ service_request.duration_days }} days</p>
+                                            </div>
+                                        </div>
+                                        {% if service_request.notes %}
+                                        <p class="mb-1"><strong>Notes:</strong></p>
+                                        <p class="text-muted mb-0">{{ service_request.notes }}</p>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Collection Form -->
+                <div class="row">
+                    <div class="col-12">
+                        <h5 class="text-success mb-3">
+                            <i class="bi bi-clipboard-check me-2"></i>
+                            Complete Collection
+                        </h5>
+                        <form method="POST" class="needs-validation" novalidate>
+                            {{ form.hidden_tag() }}
+                            {{ form.service_request_id() }}
+                            
+                            <div class="row mb-4">
+                                <div class="col-md-6 mb-3">
+                                    {{ form.time_out.label(class="form-label text-success") }}
+                                    {{ form.time_out(class="form-control bg-dark border-success text-light") }}
+                                    {% if form.time_out.errors %}
+                                        {% for error in form.time_out.errors %}
+                                            <div class="text-danger small mt-1">{{ error }}</div>
+                                        {% endfor %}
+                                    {% endif %}
+                                </div>
+                                
+                                <div class="col-md-6 mb-3">
+                                    {{ form.collection_notes.label(class="form-label text-muted") }}
+                                    {{ form.collection_notes(class="form-control bg-dark border-secondary text-light", rows="3") }}
+                                    <div class="form-text text-muted">Optional collection notes</div>
+                                    {% if form.collection_notes.errors %}
+                                        {% for error in form.collection_notes.errors %}
+                                            <div class="text-danger small mt-1">{{ error }}</div>
+                                        {% endfor %}
+                                    {% endif %}
+                                </div>
+                            </div>
+                            
+                            <!-- Client Digital Signature -->
+                            <div class="row mb-4">
+                                <div class="col-12">
+                                    <h6 class="text-success mb-3">
+                                        <i class="bi bi-pen me-2"></i>
+                                        Client Digital Signature (Collection)
+                                    </h6>
+                                    <div class="mb-3">
+                                        <label class="form-label text-success">Please sign below to confirm device collection</label>
+                                        <div class="signature-container">
+                                            <canvas id="signaturePadOut" class="signature-pad" width="600" height="200"></canvas>
+                                            <div class="mt-2">
+                                                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="clearSignatureOut()">
+                                                    <i class="bi bi-eraser me-1"></i>Clear Signature
+                                                </button>
+                                            </div>
+                                        </div>
+                                        {{ form.digital_signature_out() }}
+                                        {% if form.digital_signature_out.errors %}
+                                            {% for error in form.digital_signature_out.errors %}
+                                                <div class="text-danger small mt-1">{{ error }}</div>
+                                            {% endfor %}
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Confirmation -->
+                            <div class="row mb-4">
+                                <div class="col-12">
+                                    <div class="card border-success bg-dark">
+                                        <div class="card-body">
+                                            <h6 class="text-success">
+                                                <i class="bi bi-check-circle me-2"></i>
+                                                Collection Confirmation
+                                            </h6>
+                                            <div class="form-check mt-3">
+                                                {{ form.device_received(class="form-check-input") }}
+                                                {{ form.device_received.label(class="form-check-label text-success") }}
+                                                <strong>I confirm that the device has been fixed and I am collecting it in good working condition</strong>
+                                            </div>
+                                            {% if form.device_received.errors %}
+                                                {% for error in form.device_received.errors %}
+                                                    <div class="text-danger small mt-1">{{ error }}</div>
+                                                {% endfor %}
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Submit Button -->
+                            <div class="row">
+                                <div class="col-12">
+                                    <div class="d-flex justify-content-between">
+                                        <a href="{{ url_for('service.collection') }}" class="btn btn-outline-secondary">
+                                            <i class="bi bi-arrow-left me-1"></i>Back to Search
+                                        </a>
+                                        {{ form.submit(class="btn btn-success btn-lg") }}
+                                    </div>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize signature pad for collection
+    const canvas = document.getElementById('signaturePadOut');
+    const signaturePad = new FGLServiceManager.SignaturePad(canvas);
+    const signatureInput = document.getElementById('digital_signature_out');
+    
+    // Save signature data when form is submitted
+    document.querySelector('form').addEventListener('submit', function(e) {
+        const signatureData = signaturePad.getDataURL();
+        if (signatureData && signatureData !== 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==') {
+            signatureInput.value = signatureData;
+        }
+    });
+    
+    // Set current datetime for time_out field
+    const timeOutField = document.getElementById('time_out');
+    if (timeOutField && !timeOutField.value) {
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const day = String(now.getDate()).padStart(2, '0');
+        const hours = String(now.getHours()).padStart(2, '0');
+        const minutes = String(now.getMinutes()).padStart(2, '0');
+        timeOutField.value = `${year}-${month}-${day}T${hours}:${minutes}`;
+    }
+    
+    // Apply status badge styling
+    const statusBadges = document.querySelectorAll('.status-badge');
+    statusBadges.forEach(function(badge) {
+        const status = badge.textContent.trim().toLowerCase().replace(/\s+/g, '-');
+        badge.classList.add(`badge-status-${status}`);
+    });
+});
+
+function clearSignatureOut() {
+    const canvas = document.getElementById('signaturePadOut');
+    const context = canvas.getContext('2d');
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    document.getElementById('digital_signature_out').value = '';
+}
+</script>
+{% endblock %}

@@ -1,0 +1,662 @@
+{% extends "base/base.html" %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1 class="h3 mb-0 text-gray-800">
+                    <i class="fas fa-info-circle me-2"></i>System Information
+                </h1>
+                <div class="btn-group">
+                    <button onclick="refreshSystemInfo()" class="btn btn-outline-primary">
+                        <i class="fas fa-sync-alt me-1"></i>Refresh
+                    </button>
+                    <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left me-1"></i>Back to Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- System Health Status -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-{% if system_health.database_status == 'healthy' %}success{% else %}danger{% endif %} shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-{% if system_health.database_status == 'healthy' %}success{% else %}danger{% endif %} text-uppercase mb-1">Database</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ system_health.database_status.title() }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-database fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-{% if system_health.disk_usage < 80 %}success{% elif system_health.disk_usage < 90 %}warning{% else %}danger{% endif %} shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-{% if system_health.disk_usage < 80 %}success{% elif system_health.disk_usage < 90 %}warning{% else %}danger{% endif %} text-uppercase mb-1">Disk Usage</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ "%.1f"|format(system_health.disk_usage) }}%</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-hdd fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-{% if system_health.memory_usage < 70 %}success{% elif system_health.memory_usage < 85 %}warning{% else %}danger{% endif %} shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-{% if system_health.memory_usage < 70 %}success{% elif system_health.memory_usage < 85 %}warning{% else %}danger{% endif %} text-uppercase mb-1">Memory Usage</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ "%.1f"|format(system_health.memory_usage) }}%</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-memory fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-info shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Uptime</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ system_health.uptime }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-clock fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- System Details -->
+        <div class="col-xl-8 col-lg-7">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">System Details</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row g-4">
+                        <!-- Application Information -->
+                        <div class="col-md-6">
+                            <h6 class="text-primary mb-3">
+                                <i class="fas fa-code me-2"></i>Application Information
+                            </h6>
+                            <table class="table table-sm table-borderless">
+                                <tr>
+                                    <td class="text-muted">Application Name:</td>
+                                    <td><strong>{{ system_info.app_name }}</strong></td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Version:</td>
+                                    <td><strong>{{ system_info.app_version }}</strong></td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Environment:</td>
+                                    <td>
+                                        <span class="badge bg-{% if system_info.environment == 'production' %}success{% elif system_info.environment == 'development' %}warning{% else %}secondary{% endif %}">
+                                            {{ system_info.environment.title() }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Debug Mode:</td>
+                                    <td>
+                                        <span class="badge bg-{% if system_info.debug_mode %}danger{% else %}success{% endif %}">
+                                            {{ 'Enabled' if system_info.debug_mode else 'Disabled' }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Start Time:</td>
+                                    <td>{{ system_info.start_time }}</td>
+                                </tr>
+                            </table>
+                        </div>
+
+                        <!-- Server Information -->
+                        <div class="col-md-6">
+                            <h6 class="text-primary mb-3">
+                                <i class="fas fa-server me-2"></i>Server Information
+                            </h6>
+                            <table class="table table-sm table-borderless">
+                                <tr>
+                                    <td class="text-muted">Python Version:</td>
+                                    <td><strong>{{ system_info.python_version }}</strong></td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Flask Version:</td>
+                                    <td><strong>{{ system_info.flask_version }}</strong></td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Operating System:</td>
+                                    <td><strong>{{ system_info.os_info }}</strong></td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">CPU Cores:</td>
+                                    <td><strong>{{ system_info.cpu_cores }}</strong></td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Total Memory:</td>
+                                    <td><strong>{{ system_info.total_memory }}</strong></td>
+                                </tr>
+                            </table>
+                        </div>
+
+                        <!-- Database Information -->
+                        <div class="col-md-6">
+                            <h6 class="text-primary mb-3">
+                                <i class="fas fa-database me-2"></i>Database Information
+                            </h6>
+                            <table class="table table-sm table-borderless">
+                                <tr>
+                                    <td class="text-muted">Database Type:</td>
+                                    <td><strong>{{ system_info.database_type }}</strong></td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Database Size:</td>
+                                    <td><strong>{{ system_info.database_size }}</strong></td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Total Tables:</td>
+                                    <td><strong>{{ system_info.total_tables }}</strong></td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Connection Pool:</td>
+                                    <td>
+                                        <span class="badge bg-{% if system_info.db_pool_status == 'healthy' %}success{% else %}warning{% endif %}">
+                                            {{ system_info.db_pool_status.title() }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Last Backup:</td>
+                                    <td>{{ system_info.last_backup or 'Never' }}</td>
+                                </tr>
+                            </table>
+                        </div>
+
+                        <!-- Application Statistics -->
+                        <div class="col-md-6">
+                            <h6 class="text-primary mb-3">
+                                <i class="fas fa-chart-pie me-2"></i>Application Statistics
+                            </h6>
+                            <table class="table table-sm table-borderless">
+                                <tr>
+                                    <td class="text-muted">Total Service Requests:</td>
+                                    <td><strong>{{ app_stats.total_requests }}</strong></td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Total Users:</td>
+                                    <td><strong>{{ app_stats.total_users }}</strong></td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Active Inventory:</td>
+                                    <td><strong>{{ app_stats.active_inventory }}</strong></td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Total Clients:</td>
+                                    <td><strong>{{ app_stats.total_clients }}</strong></td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Admin Users:</td>
+                                    <td><strong>{{ app_stats.admin_users }}</strong></td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- System Health & Actions -->
+        <div class="col-xl-4 col-lg-5">
+            <!-- Health Check Results -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Health Check Results</h6>
+                </div>
+                <div class="card-body">
+                    <div class="list-group list-group-flush">
+                        {% for check in health_checks %}
+                        <div class="list-group-item d-flex justify-content-between align-items-center px-0">
+                            <div>
+                                <strong>{{ check.name }}</strong><br>
+                                <small class="text-muted">{{ check.description }}</small>
+                            </div>
+                            <span class="badge bg-{% if check.status == 'pass' %}success{% elif check.status == 'warn' %}warning{% else %}danger{% endif %} rounded-pill">
+                                {{ check.status.upper() }}
+                            </span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Environment Variables -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Environment Configuration</h6>
+                </div>
+                <div class="card-body">
+                    <table class="table table-sm table-borderless">
+                        {% for key, value in env_config.items() %}
+                        <tr>
+                            <td class="text-muted">{{ key }}:</td>
+                            <td>
+                                {% if key.lower().endswith('password') or key.lower().endswith('secret') or key.lower().endswith('key') %}
+                                    <span class="text-muted">••••••••</span>
+                                {% else %}
+                                    <strong>{{ value }}</strong>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </table>
+                </div>
+            </div>
+
+            <!-- System Actions -->
+            <div class="card shadow">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">System Actions</h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <button onclick="runHealthCheck()" class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-heartbeat me-1"></i>Run Health Check
+                        </button>
+                        <button onclick="clearCache()" class="btn btn-outline-warning btn-sm">
+                            <i class="fas fa-trash me-1"></i>Clear Application Cache
+                        </button>
+                        <button onclick="showBackupModal()" class="btn btn-outline-info btn-sm">
+                            <i class="fas fa-download me-1"></i>Create Backup
+                        </button>
+                        <button onclick="showLogsModal()" class="btn btn-outline-secondary btn-sm">
+                            <i class="fas fa-file-alt me-1"></i>View System Logs
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Detailed System Information -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Detailed System Information</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6 class="text-primary mb-3">
+                                <i class="fas fa-puzzle-piece me-2"></i>Installed Packages
+                            </h6>
+                            <div class="table-responsive" style="max-height: 300px; overflow-y: auto;">
+                                <table class="table table-sm">
+                                    <thead class="table-light sticky-top">
+                                        <tr>
+                                            <th>Package</th>
+                                            <th>Version</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for package in installed_packages %}
+                                        <tr>
+                                            <td>{{ package.name }}</td>
+                                            <td><small class="text-muted">{{ package.version }}</small></td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <h6 class="text-primary mb-3">
+                                <i class="fas fa-cogs me-2"></i>System Configuration
+                            </h6>
+                            <table class="table table-sm table-borderless">
+                                <tr>
+                                    <td class="text-muted">Configuration File:</td>
+                                    <td><code>{{ system_config.config_file }}</code></td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Log Level:</td>
+                                    <td>
+                                        <span class="badge bg-{% if system_config.log_level == 'DEBUG' %}warning{% elif system_config.log_level == 'INFO' %}primary{% elif system_config.log_level == 'ERROR' %}danger{% else %}secondary{% endif %}">
+                                            {{ system_config.log_level }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Log File:</td>
+                                    <td><code>{{ system_config.log_file }}</code></td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Database URL:</td>
+                                    <td><code>{{ system_config.database_url_safe }}</code></td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Secret Key Set:</td>
+                                    <td>
+                                        <span class="badge bg-{% if system_config.secret_key_set %}success{% else %}danger{% endif %}">
+                                            {{ 'Yes' if system_config.secret_key_set else 'No' }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">CSRF Protection:</td>
+                                    <td>
+                                        <span class="badge bg-{% if system_config.csrf_enabled %}success{% else %}danger{% endif %}">
+                                            {{ 'Enabled' if system_config.csrf_enabled else 'Disabled' }}
+                                        </span>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <h6 class="text-primary mb-3 mt-4">
+                                <i class="fas fa-network-wired me-2"></i>Network Information
+                            </h6>
+                            <table class="table table-sm table-borderless">
+                                <tr>
+                                    <td class="text-muted">Host:</td>
+                                    <td><code>{{ network_info.host }}</code></td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Port:</td>
+                                    <td><code>{{ network_info.port }}</code></td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Protocol:</td>
+                                    <td>
+                                        <span class="badge bg-{% if network_info.is_https %}success{% else %}warning{% endif %}">
+                                            {{ 'HTTPS' if network_info.is_https else 'HTTP' }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Server IP:</td>
+                                    <td><code>{{ network_info.server_ip }}</code></td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Backup Modal -->
+<div class="modal fade" id="backupModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Create System Backup</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="backupForm">
+                    <div class="mb-3">
+                        <label for="backupType" class="form-label">Backup Type</label>
+                        <select class="form-select" id="backupType" name="backup_type" required>
+                            <option value="full">Full Backup (Database + Files)</option>
+                            <option value="database">Database Only</option>
+                            <option value="files">Files Only</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="backupName" class="form-label">Backup Name</label>
+                        <input type="text" class="form-control" id="backupName" name="backup_name" 
+                               placeholder="Optional custom name">
+                        <div class="form-text">Leave empty to use automatic naming</div>
+                    </div>
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        Backup creation may take several minutes depending on system size.
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" onclick="createBackup()" class="btn btn-primary">
+                    <i class="fas fa-download me-1"></i>Create Backup
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- System Logs Modal -->
+<div class="modal fade" id="logsModal" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">System Logs</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <div class="btn-group btn-group-sm">
+                        <button type="button" class="btn btn-outline-primary active" onclick="loadLogs('application')">Application</button>
+                        <button type="button" class="btn btn-outline-primary" onclick="loadLogs('error')">Errors</button>
+                        <button type="button" class="btn btn-outline-primary" onclick="loadLogs('access')">Access</button>
+                    </div>
+                    <button type="button" class="btn btn-outline-secondary btn-sm float-end" onclick="refreshLogs()">
+                        <i class="fas fa-sync-alt me-1"></i>Refresh
+                    </button>
+                </div>
+                <div id="logsContent" style="height: 400px; overflow-y: auto; background: #f8f9fa; padding: 1rem; border-radius: 0.375rem;">
+                    <div class="text-center text-muted">
+                        <i class="fas fa-spinner fa-spin me-2"></i>Loading logs...
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-success" onclick="downloadLogs()">
+                    <i class="fas fa-download me-1"></i>Download Logs
+                </button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script>
+let currentLogType = 'application';
+
+function refreshSystemInfo() {
+    window.location.reload();
+}
+
+function runHealthCheck() {
+    fetch('{{ url_for("admin.run_health_check") }}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': $('meta[name=csrf-token]').attr('content')
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showToast('success', 'Health check completed successfully');
+            setTimeout(() => window.location.reload(), 1000);
+        } else {
+            showToast('error', data.message);
+        }
+    })
+    .catch(error => {
+        showToast('error', 'Error running health check: ' + error.message);
+    });
+}
+
+function clearCache() {
+    if (confirm('Are you sure you want to clear the application cache?')) {
+        fetch('{{ url_for("admin.clear_cache") }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': $('meta[name=csrf-token]').attr('content')
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showToast('success', data.message);
+            } else {
+                showToast('error', data.message);
+            }
+        })
+        .catch(error => {
+            showToast('error', 'Error clearing cache: ' + error.message);
+        });
+    }
+}
+
+function showBackupModal() {
+    const backupModal = new bootstrap.Modal(document.getElementById('backupModal'));
+    backupModal.show();
+}
+
+function createBackup() {
+    const form = document.getElementById('backupForm');
+    const formData = new FormData(form);
+    
+    // Show loading state
+    const button = event.target;
+    const originalText = button.innerHTML;
+    button.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Creating...';
+    button.disabled = true;
+    
+    fetch('{{ url_for("admin.create_backup") }}', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showToast('success', data.message);
+            bootstrap.Modal.getInstance(document.getElementById('backupModal')).hide();
+            
+            // Download the backup file if provided
+            if (data.download_url) {
+                window.open(data.download_url, '_blank');
+            }
+        } else {
+            showToast('error', data.message);
+        }
+    })
+    .catch(error => {
+        showToast('error', 'Error creating backup: ' + error.message);
+    })
+    .finally(() => {
+        button.innerHTML = originalText;
+        button.disabled = false;
+    });
+}
+
+function showLogsModal() {
+    const logsModal = new bootstrap.Modal(document.getElementById('logsModal'));
+    logsModal.show();
+    loadLogs('application');
+}
+
+function loadLogs(logType) {
+    currentLogType = logType;
+    
+    // Update active button
+    document.querySelectorAll('#logsModal .btn-group .btn').forEach(btn => {
+        btn.classList.remove('active');
+    });
+    event.target.classList.add('active');
+    
+    // Show loading
+    document.getElementById('logsContent').innerHTML = 
+        '<div class="text-center text-muted"><i class="fas fa-spinner fa-spin me-2"></i>Loading logs...</div>';
+    
+    fetch(`{{ url_for("admin.get_system_logs") }}?log_type=${logType}`)
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            document.getElementById('logsContent').innerHTML = 
+                `<pre class="mb-0" style="font-size: 0.8rem; line-height: 1.2;">${data.logs}</pre>`;
+        } else {
+            document.getElementById('logsContent').innerHTML = 
+                `<div class="text-danger">Error loading logs: ${data.message}</div>`;
+        }
+    })
+    .catch(error => {
+        document.getElementById('logsContent').innerHTML = 
+            `<div class="text-danger">Error loading logs: ${error.message}</div>`;
+    });
+}
+
+function refreshLogs() {
+    loadLogs(currentLogType);
+}
+
+function downloadLogs() {
+    window.open(`{{ url_for("admin.download_logs") }}?log_type=${currentLogType}`, '_blank');
+}
+
+function showToast(type, message) {
+    const alertClass = type === 'success' ? 'alert-success' : 'alert-danger';
+    const alert = `<div class="alert ${alertClass} alert-dismissible fade show position-fixed" 
+                         style="top: 20px; right: 20px; z-index: 9999;">
+                        ${message}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                   </div>`;
+    
+    $('body').append(alert);
+    
+    setTimeout(() => {
+        $('.alert').fadeOut();
+    }, 3000);
+}
+
+// Auto-refresh system info every 30 seconds
+setInterval(function() {
+    if (document.visibilityState === 'visible') {
+        // Refresh system health indicators
+        fetch('{{ url_for("admin.get_system_health") }}')
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Update health indicators without full page reload
+                console.log('System health updated');
+                // You could update specific elements here
+            }
+        })
+        .catch(error => {
+            console.log('Error updating system health:', error);
+        });
+    }
+}, 30000); // 30 seconds
+</script>
+{% endblock %}

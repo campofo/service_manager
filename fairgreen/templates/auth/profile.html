@@ -1,0 +1,339 @@
+{% extends "base/base.html" %}
+
+{% block content %}
+<div class="container">
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        <i class="fas fa-user me-2"></i>Profile Information
+                    </h6>
+                </div>
+                <div class="card-body">
+                    {% with messages = get_flashed_messages(with_categories=true) %}
+                        {% if messages %}
+                            {% for category, message in messages %}
+                                <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show" role="alert">
+                                    {{ message }}
+                                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                                </div>
+                            {% endfor %}
+                        {% endif %}
+                    {% endwith %}
+
+                    <form method="POST" id="profileForm">
+                        {{ form.hidden_tag() }}
+                        
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                {{ form.name.label(class="form-label") }}
+                                {{ form.name(class="form-control") }}
+                                {% for error in form.name.errors %}
+                                    <small class="text-danger">{{ error }}</small>
+                                {% endfor %}
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <label class="form-label">Email</label>
+                                <input type="email" class="form-control" value="{{ current_user.email }}" readonly>
+                                <small class="form-text text-muted">Email cannot be changed. Contact an administrator if needed.</small>
+                            </div>
+                            
+                            <div class="col-md-6">
+                                {{ form.phone.label(class="form-label") }}
+                                {{ form.phone(class="form-control") }}
+                                {% for error in form.phone.errors %}
+                                    <small class="text-danger">{{ error }}</small>
+                                {% endfor %}
+                            </div>
+                            
+                            {% if current_user.is_admin %}
+                            <div class="col-md-6">
+                                <label class="form-label">Role</label>
+                                <input type="text" class="form-control" value="{{ current_user.role.value }}" readonly>
+                                <small class="form-text text-muted">Role can only be changed by system administrators</small>
+                            </div>
+                            {% endif %}
+                        </div>
+                        
+                        <hr class="my-4">
+                        
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                {{ form.submit(class="btn btn-primary me-2") }}
+                                <button type="button" class="btn btn-outline-secondary" onclick="resetForm()">Reset Changes</button>
+                            </div>
+                            <div>
+                                <a href="{{ url_for('auth.change_password') }}" class="btn btn-outline-warning">
+                                    <i class="fas fa-key me-1"></i>Change Password
+                                </a>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-4">
+            <!-- Profile Summary Card -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        <i class="fas fa-id-card me-2"></i>Profile Summary
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="text-center mb-3">
+                        <div class="profile-avatar bg-primary text-white rounded-circle mx-auto d-flex align-items-center justify-content-center" 
+                             style="width: 80px; height: 80px; font-size: 2rem;">
+                            {% if current_user.name %}
+                                {% set name_parts = current_user.name.split() %}
+                                {% if name_parts|length > 1 %}
+                                    {{ name_parts[0][0] }}{{ name_parts[-1][0] }}
+                                {% else %}
+                                    {{ current_user.name[0]|upper }}
+                                {% endif %}
+                            {% else %}
+                                {{ current_user.email[0]|upper }}
+                            {% endif %}
+                        </div>
+                        <h5 class="mt-3 mb-1">
+                            {{ current_user.name or current_user.email }}
+                        </h5>
+                        <p class="text-muted mb-0">{{ current_user.role.value }}</p>
+                    </div>
+                    
+                    <hr>
+                    
+                    <div class="row text-center">
+                        <div class="col-6">
+                            <strong>Member Since</strong>
+                            <p class="text-muted small mb-0">
+                                {{ current_user.created_at.strftime('%B %Y') if current_user.created_at else 'Unknown' }}
+                            </p>
+                        </div>
+                        <div class="col-6">
+                            <strong>Last Login</strong>
+                            <p class="text-muted small mb-0">
+                                {% if current_user.last_login %}
+                                    {{ current_user.last_login.strftime('%m/%d/%y') }}
+                                {% else %}
+                                    Never
+                                {% endif %}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Security Card -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        <i class="fas fa-shield-alt me-2"></i>Account Security
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="{{ url_for('auth.change_password') }}" class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-key me-1"></i>Change Password
+                        </a>
+                        
+                        {% if current_user.is_admin %}
+                        <button class="btn btn-outline-info btn-sm" onclick="show2FAInfo()">
+                            <i class="fas fa-mobile-alt me-1"></i>Two-Factor Auth
+                        </button>
+                        {% endif %}
+                        
+                        <button class="btn btn-outline-danger btn-sm" onclick="showDeleteAccount()">
+                            <i class="fas fa-user-times me-1"></i>Delete Account
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Activity Card -->
+            <div class="card shadow">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        <i class="fas fa-clock me-2"></i>Recent Activity
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="small text-muted">
+                        <div class="mb-2">
+                            <i class="fas fa-sign-in-alt text-success me-2"></i>
+                            Last login: 
+                            {% if current_user.last_login %}
+                                {{ current_user.last_login.strftime('%m/%d/%Y at %I:%M %p') }}
+                            {% else %}
+                                First login
+                            {% endif %}
+                        </div>
+                        <div class="mb-2">
+                            <i class="fas fa-user-edit text-info me-2"></i>
+                            Profile updated: 
+                            {% if current_user.updated_at %}
+                                {{ current_user.updated_at.strftime('%m/%d/%Y') }}
+                            {% else %}
+                                {{ current_user.created_at.strftime('%m/%d/%Y') if current_user.created_at else 'Unknown' }}
+                            {% endif %}
+                        </div>
+                        <div>
+                            <i class="fas fa-user-plus text-primary me-2"></i>
+                            Account created: 
+                            {{ current_user.created_at.strftime('%m/%d/%Y') if current_user.created_at else 'Unknown' }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Account Modal -->
+<div class="modal fade" id="deleteAccountModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title text-danger">
+                    <i class="fas fa-exclamation-triangle me-2"></i>Delete Account
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p><strong>Warning:</strong> This action cannot be undone!</p>
+                <p>Deleting your account will permanently remove:</p>
+                <ul>
+                    <li>Your profile information</li>
+                    <li>Your login credentials</li>
+                    <li>All associated data</li>
+                </ul>
+                <p class="text-danger">Are you sure you want to delete your account?</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger" onclick="confirmDelete()">Delete Account</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 2FA Info Modal -->
+<div class="modal fade" id="twoFAModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-mobile-alt me-2"></i>Two-Factor Authentication
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Two-factor authentication adds an extra layer of security to your account.</p>
+                <p>This feature is currently under development and will be available in a future update.</p>
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle me-2"></i>
+                    <strong>Coming Soon:</strong> SMS and authenticator app support
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script>
+// Store original form values for reset functionality
+let originalFormData = {};
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Store original form values
+    const form = document.getElementById('profileForm');
+    const formData = new FormData(form);
+    for (let [key, value] of formData.entries()) {
+        if (key !== 'csrf_token' && key !== 'submit') {
+            originalFormData[key] = value;
+        }
+    }
+});
+
+function resetForm() {
+    if (confirm('Are you sure you want to reset all changes?')) {
+        const form = document.getElementById('profileForm');
+        
+        // Reset to original values
+        for (let [key, value] of Object.entries(originalFormData)) {
+            const field = form.querySelector(`[name="${key}"]`);
+            if (field) {
+                field.value = value;
+            }
+        }
+        
+        // Show notification
+        showToast('info', 'Form has been reset to original values');
+    }
+}
+
+function showDeleteAccount() {
+    const deleteModal = new bootstrap.Modal(document.getElementById('deleteAccountModal'));
+    deleteModal.show();
+}
+
+function confirmDelete() {
+    const password = prompt('Please enter your password to confirm account deletion:');
+    if (password) {
+        // In a real application, you would send this to the server
+        alert('Account deletion feature is not yet implemented. Please contact an administrator.');
+    }
+}
+
+function show2FAInfo() {
+    const twoFAModal = new bootstrap.Modal(document.getElementById('twoFAModal'));
+    twoFAModal.show();
+}
+
+function showToast(type, message) {
+    const alertClass = type === 'success' ? 'alert-success' : 
+                      type === 'error' ? 'alert-danger' : 
+                      type === 'warning' ? 'alert-warning' : 'alert-info';
+    
+    const alert = `<div class="alert ${alertClass} alert-dismissible fade show position-fixed" 
+                         style="top: 20px; right: 20px; z-index: 9999; min-width: 300px;">
+                        ${message}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                   </div>`;
+    
+    document.body.insertAdjacentHTML('beforeend', alert);
+    
+    // Auto-dismiss after 3 seconds
+    setTimeout(() => {
+        const alertElement = document.querySelector('.alert');
+        if (alertElement) {
+            alertElement.style.opacity = '0';
+            setTimeout(() => alertElement.remove(), 150);
+        }
+    }, 3000);
+}
+
+// Form submission with loading state
+document.getElementById('profileForm').addEventListener('submit', function(e) {
+    const submitBtn = this.querySelector('button[type="submit"]');
+    const originalText = submitBtn.innerHTML;
+    
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Updating...';
+    submitBtn.disabled = true;
+    
+    // Re-enable button after a delay (in case of validation errors)
+    setTimeout(() => {
+        submitBtn.innerHTML = originalText;
+        submitBtn.disabled = false;
+    }, 3000);
+});
+</script>
+{% endblock %}
