@@ -6,6 +6,7 @@ from logging.handlers import RotatingFileHandler
 from flask import Flask, render_template
 from .config import config
 from .extensions import db, migrate, login_manager, csrf, jwt, limiter
+from flask_wtf.csrf import generate_csrf
 
 
 def create_app(config_name=None):
@@ -118,6 +119,11 @@ def create_app(config_name=None):
             'COMPANY_PHONE': app.config.get('COMPANY_PHONE'),
             'COMPANY_EMAIL': app.config.get('COMPANY_EMAIL'),
         }
+    
+    @app.context_processor
+    def inject_csrf_token():
+        """Inject CSRF token function into templates."""
+        return dict(csrf_token=generate_csrf)
     
     # Configure logging for production
     if not app.debug and not app.testing:

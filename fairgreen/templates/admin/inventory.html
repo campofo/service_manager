@@ -198,16 +198,23 @@
                                             <option value="Returned" {{ 'selected' if item.status.value == 'Returned' else '' }}>Returned</option>
                                         </select>
                                     </td>
-                                    <td>{{ item.time_in.strftime('%m/%d/%Y %I:%M %p') }}</td>
                                     <td>
-                                        {% if item.time_out %}
-                                            {% set duration = (item.time_out - item.time_in).total_seconds() / 3600 %}
-                                            {{ "%.1f"|format(duration) }}h
+                                        {% if item.service_request %}
+                                            {{ item.service_request.time_in.strftime('%m/%d/%Y %I:%M %p') }}
                                         {% else %}
-                                            {% set duration_days = (moment().utc() - item.time_in).days %}
-                                            <span class="{% if duration_days > 7 %}text-danger{% elif duration_days > 3 %}text-warning{% else %}text-info{% endif %}">
-                                                {{ duration_days }}d
-                                            </span>
+                                            {{ item.created_at.strftime('%m/%d/%Y %I:%M %p') }}
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if item.service_request %}
+                                            {% if item.service_request.time_out %}
+                                                {% set duration = (item.service_request.time_out - item.service_request.time_in).total_seconds() / 3600 %}
+                                                {{ "%.1f"|format(duration) }}h
+                                            {% else %}
+                                                <span class="text-warning">{{ item.service_request.duration_days }}d</span>
+                                            {% endif %}
+                                        {% else %}
+                                            <span class="text-muted">N/A</span>
                                         {% endif %}
                                     </td>
                                     <td>
@@ -438,7 +445,7 @@ function updateInventoryStatus(inventoryId, newStatus, selectElement) {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
-            'X-CSRFToken': $('meta[name=csrf-token]').attr('content')
+            'X-CSRFToken': getCsrfToken()
         },
         body: JSON.stringify({ status: newStatus })
     })

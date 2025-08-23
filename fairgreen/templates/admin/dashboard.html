@@ -4,8 +4,6 @@
 {{ super() }}
 <!-- Chart.js for data visualization -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<!-- DataTables CSS -->
-<link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/1.13.7/css/dataTables.bootstrap5.min.css">
 {% endblock %}
 
 {% block content %}
@@ -13,15 +11,15 @@
     <div class="row">
         <div class="col-12">
             <div class="d-flex justify-content-between align-items-center mb-4">
-                <h1 class="h3 mb-0 text-gray-800">
-                    <i class="fas fa-tachometer-alt me-2"></i>Admin Dashboard
+                <h1 class="h3 mb-0 text-dark">
+                    <i class="bi bi-speedometer2 me-2"></i>Admin Dashboard
                 </h1>
                 <div class="btn-group">
                     <a href="{{ url_for('admin.export_data') }}" class="btn btn-outline-primary">
-                        <i class="fas fa-download me-1"></i>Export Data
+                        <i class="bi bi-download me-1"></i>Export Data
                     </a>
-                    <a href="{{ url_for('admin.reports') }}" class="btn btn-outline-info">
-                        <i class="fas fa-chart-bar me-1"></i>Advanced Reports
+                    <a href="{{ url_for('admin.admin_requests') }}" class="btn btn-outline-info">
+                        <i class="bi bi-list me-1"></i>Manage Requests
                     </a>
                 </div>
             </div>
@@ -31,19 +29,19 @@
     <!-- Statistics Cards Row -->
     <div class="row mb-4">
         <div class="col-xl-3 col-md-6 mb-4">
-            <div class="card border-left-primary shadow h-100 py-2">
+            <div class="card border-start border-primary border-3 shadow h-100">
                 <div class="card-body">
-                    <div class="row no-gutters align-items-center">
-                        <div class="col mr-2">
-                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-grow-1">
+                            <div class="small fw-bold text-primary text-uppercase mb-1">
                                 Total Service Requests
                             </div>
-                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                            <div class="h5 mb-0 fw-bold text-dark">
                                 {{ analytics.basic_stats.total_requests }}
                             </div>
                         </div>
-                        <div class="col-auto">
-                            <i class="fas fa-clipboard-list fa-2x text-gray-300"></i>
+                        <div class="ms-3">
+                            <i class="bi bi-clipboard-data fs-1 text-muted"></i>
                         </div>
                     </div>
                 </div>
@@ -51,19 +49,19 @@
         </div>
 
         <div class="col-xl-3 col-md-6 mb-4">
-            <div class="card border-left-success shadow h-100 py-2">
+            <div class="card border-start border-success border-3 shadow h-100">
                 <div class="card-body">
-                    <div class="row no-gutters align-items-center">
-                        <div class="col mr-2">
-                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-grow-1">
+                            <div class="small fw-bold text-success text-uppercase mb-1">
                                 Completed Requests
                             </div>
-                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                            <div class="h5 mb-0 fw-bold text-dark">
                                 {{ analytics.basic_stats.completed_requests }}
                             </div>
                         </div>
-                        <div class="col-auto">
-                            <i class="fas fa-check-circle fa-2x text-gray-300"></i>
+                        <div class="ms-3">
+                            <i class="bi bi-check-circle fs-1 text-muted"></i>
                         </div>
                     </div>
                 </div>
@@ -71,28 +69,24 @@
         </div>
 
         <div class="col-xl-3 col-md-6 mb-4">
-            <div class="card border-left-warning shadow h-100 py-2">
+            <div class="card border-start border-warning border-3 shadow h-100">
                 <div class="card-body">
-                    <div class="row no-gutters align-items-center">
-                        <div class="col mr-2">
-                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-grow-1">
+                            <div class="small fw-bold text-warning text-uppercase mb-1">
                                 Pending Requests
                             </div>
-                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                            <div class="h5 mb-0 fw-bold text-dark">
                                 {{ analytics.basic_stats.pending_requests }}
                             </div>
-                            <div class="row no-gutters align-items-center">
-                                <div class="col-auto">
-                                    <div class="progress progress-sm mr-2">
-                                        <div class="progress-bar bg-warning" role="progressbar"
-                                             style="width: {{ (analytics.basic_stats.pending_requests / analytics.basic_stats.total_requests * 100) if analytics.basic_stats.total_requests > 0 else 0 }}%">
-                                        </div>
-                                    </div>
+                            <div class="progress mt-2" style="height: 4px;">
+                                <div class="progress-bar bg-warning" role="progressbar"
+                                     style="width: {{ (analytics.basic_stats.pending_requests / analytics.basic_stats.total_requests * 100) if analytics.basic_stats.total_requests > 0 else 0 }}%">
                                 </div>
                             </div>
                         </div>
-                        <div class="col-auto">
-                            <i class="fas fa-clock fa-2x text-gray-300"></i>
+                        <div class="ms-3">
+                            <i class="bi bi-clock fs-1 text-muted"></i>
                         </div>
                     </div>
                 </div>
@@ -100,19 +94,19 @@
         </div>
 
         <div class="col-xl-3 col-md-6 mb-4">
-            <div class="card border-left-info shadow h-100 py-2">
+            <div class="card border-start border-info border-3 shadow h-100">
                 <div class="card-body">
-                    <div class="row no-gutters align-items-center">
-                        <div class="col mr-2">
-                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-grow-1">
+                            <div class="small fw-bold text-info text-uppercase mb-1">
                                 Total Users
                             </div>
-                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                            <div class="h5 mb-0 fw-bold text-dark">
                                 {{ analytics.basic_stats.total_users }}
                             </div>
                         </div>
-                        <div class="col-auto">
-                            <i class="fas fa-users fa-2x text-gray-300"></i>
+                        <div class="ms-3">
+                            <i class="bi bi-people fs-1 text-muted"></i>
                         </div>
                     </div>
                 </div>
@@ -125,13 +119,11 @@
         <!-- Monthly Trends Chart -->
         <div class="col-xl-8 col-lg-7">
             <div class="card shadow mb-4">
-                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
-                    <h6 class="m-0 font-weight-bold text-primary">Monthly Service Request Trends</h6>
+                <div class="card-header py-3">
+                    <h6 class="m-0 fw-bold text-primary">Monthly Service Request Trends</h6>
                 </div>
                 <div class="card-body">
-                    <div class="chart-area">
-                        <canvas id="monthlyTrendsChart"></canvas>
-                    </div>
+                    <canvas id="monthlyTrendsChart"></canvas>
                 </div>
             </div>
         </div>
@@ -139,25 +131,23 @@
         <!-- Status Distribution Chart -->
         <div class="col-xl-4 col-lg-5">
             <div class="card shadow mb-4">
-                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
-                    <h6 class="m-0 font-weight-bold text-primary">Request Status Distribution</h6>
+                <div class="card-header py-3">
+                    <h6 class="m-0 fw-bold text-primary">Request Status Distribution</h6>
                 </div>
                 <div class="card-body">
-                    <div class="chart-pie pt-4 pb-2">
-                        <canvas id="statusChart"></canvas>
-                    </div>
+                    <canvas id="statusChart"></canvas>
                 </div>
             </div>
         </div>
     </div>
 
     <!-- Equipment and Activity Row -->
-    <div class="row">
+    <div class="row mb-4">
         <!-- Equipment Breakdown -->
         <div class="col-lg-6 mb-4">
             <div class="card shadow">
                 <div class="card-header py-3">
-                    <h6 class="m-0 font-weight-bold text-primary">Top Equipment Types</h6>
+                    <h6 class="m-0 fw-bold text-primary">Top Equipment Types</h6>
                 </div>
                 <div class="card-body">
                     {% if analytics.equipment_breakdown %}
@@ -165,7 +155,7 @@
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             <span class="small">{{ equipment.equipment }}</span>
                             <div class="d-flex align-items-center">
-                                <div class="progress me-2" style="width: 100px; height: 8px;">
+                                <div class="progress me-2" style="width: 100px; height: 6px;">
                                     <div class="progress-bar bg-primary" role="progressbar"
                                          style="width: {{ (equipment.count / analytics.equipment_breakdown[0].count * 100) if analytics.equipment_breakdown else 0 }}%">
                                     </div>
@@ -175,7 +165,7 @@
                         </div>
                         {% endfor %}
                     {% else %}
-                        <p class="text-muted">No equipment data available</p>
+                        <p class="text-muted mb-0">No equipment data available</p>
                     {% endif %}
                 </div>
             </div>
@@ -185,14 +175,14 @@
         <div class="col-lg-6 mb-4">
             <div class="card shadow">
                 <div class="card-header py-3">
-                    <h6 class="m-0 font-weight-bold text-primary">Recent Service Requests</h6>
+                    <h6 class="m-0 fw-bold text-primary">Recent Service Requests</h6>
                 </div>
                 <div class="card-body">
                     {% if recent_requests %}
                         {% for request in recent_requests[:5] %}
                         <div class="d-flex justify-content-between align-items-center mb-3">
                             <div>
-                                <div class="small font-weight-bold">
+                                <div class="small fw-bold">
                                     #{{ request.id }} - {{ request.equipment_name }}
                                 </div>
                                 <div class="small text-muted">{{ request.client.name }}</div>
@@ -215,7 +205,7 @@
                             </a>
                         </div>
                     {% else %}
-                        <p class="text-muted">No recent requests</p>
+                        <p class="text-muted mb-0">No recent requests</p>
                     {% endif %}
                 </div>
             </div>
@@ -226,33 +216,27 @@
     <div class="row">
         <div class="col-lg-4 mb-4">
             <div class="card bg-primary text-white shadow">
-                <div class="card-body">
-                    <div class="text-center">
-                        <div class="h4 font-weight-bold">{{ analytics.avg_service_time_hours }}h</div>
-                        <div class="small">Average Service Time</div>
-                    </div>
+                <div class="card-body text-center">
+                    <div class="h4 fw-bold">{{ analytics.avg_service_time_hours }}h</div>
+                    <div class="small">Average Service Time</div>
                 </div>
             </div>
         </div>
 
         <div class="col-lg-4 mb-4">
             <div class="card bg-success text-white shadow">
-                <div class="card-body">
-                    <div class="text-center">
-                        <div class="h4 font-weight-bold">{{ analytics.basic_stats.recent_requests_count }}</div>
-                        <div class="small">Requests This Week</div>
-                    </div>
+                <div class="card-body text-center">
+                    <div class="h4 fw-bold">{{ analytics.basic_stats.recent_requests_count }}</div>
+                    <div class="small">Requests This Week</div>
                 </div>
             </div>
         </div>
 
         <div class="col-lg-4 mb-4">
             <div class="card bg-info text-white shadow">
-                <div class="card-body">
-                    <div class="text-center">
-                        <div class="h4 font-weight-bold">{{ analytics.basic_stats.under_repair_inventory }}</div>
-                        <div class="small">Items Under Repair</div>
-                    </div>
+                <div class="card-body text-center">
+                    <div class="h4 fw-bold">{{ analytics.basic_stats.under_repair_inventory }}</div>
+                    <div class="small">Items Under Repair</div>
                 </div>
             </div>
         </div>
@@ -270,16 +254,16 @@
             <div class="modal-body">
                 <div class="d-grid gap-2">
                     <a href="{{ url_for('admin.create_user') }}" class="btn btn-outline-primary">
-                        <i class="fas fa-user-plus me-2"></i>Create New User
+                        <i class="bi bi-person-plus me-2"></i>Create New User
                     </a>
                     <a href="{{ url_for('admin.export_data') }}" class="btn btn-outline-success">
-                        <i class="fas fa-download me-2"></i>Export Data
+                        <i class="bi bi-download me-2"></i>Export Data
                     </a>
-                    <a href="{{ url_for('admin.system_settings') }}" class="btn btn-outline-info">
-                        <i class="fas fa-cog me-2"></i>System Settings
+                    <a href="{{ url_for('admin.users') }}" class="btn btn-outline-info">
+                        <i class="bi bi-people me-2"></i>Manage Users
                     </a>
-                    <a href="{{ url_for('admin.system_info') }}" class="btn btn-outline-secondary">
-                        <i class="fas fa-info-circle me-2"></i>System Information
+                    <a href="{{ url_for('admin.admin_inventory') }}" class="btn btn-outline-secondary">
+                        <i class="bi bi-box me-2"></i>Manage Inventory
                     </a>
                 </div>
             </div>
@@ -291,23 +275,19 @@
 <button class="btn btn-primary rounded-circle position-fixed" 
         style="bottom: 30px; right: 30px; width: 60px; height: 60px; z-index: 1000;"
         data-bs-toggle="modal" data-bs-target="#quickActionsModal">
-    <i class="fas fa-plus fa-lg"></i>
+    <i class="bi bi-plus-lg"></i>
 </button>
 {% endblock %}
 
 {% block scripts %}
 {{ super() }}
-<!-- DataTables JS -->
-<script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
-<script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/1.13.7/js/dataTables.bootstrap5.min.js"></script>
-
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     // Monthly Trends Chart
     const monthlyTrendsCtx = document.getElementById('monthlyTrendsChart').getContext('2d');
     const monthlyData = {{ analytics.monthly_trends | tojson }};
     
-    const monthlyTrendsChart = new Chart(monthlyTrendsCtx, {
+    new Chart(monthlyTrendsCtx, {
         type: 'line',
         data: {
             labels: monthlyData.map(item => item.month_name),
@@ -344,7 +324,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // Status Distribution Chart
     const statusCtx = document.getElementById('statusChart').getContext('2d');
-    const statusChart = new Chart(statusCtx, {
+    new Chart(statusCtx, {
         type: 'doughnut',
         data: {
             labels: ['Pending', 'In Progress', 'Completed'],
@@ -380,40 +360,6 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         }
     });
-
-    // Auto-refresh analytics every 5 minutes
-    setInterval(function() {
-        fetch('{{ url_for("admin.analytics_data") }}')
-            .then(response => response.json())
-            .then(data => {
-                // Update charts with new data
-                updateCharts(data);
-            })
-            .catch(error => {
-                console.error('Error refreshing analytics:', error);
-            });
-    }, 300000); // 5 minutes
-
-    function updateCharts(analytics) {
-        // Update monthly trends chart
-        monthlyTrendsChart.data.labels = analytics.monthly_trends.map(item => item.month_name);
-        monthlyTrendsChart.data.datasets[0].data = analytics.monthly_trends.map(item => item.count);
-        monthlyTrendsChart.update();
-
-        // Update status chart
-        statusChart.data.datasets[0].data = [
-            analytics.basic_stats.pending_requests,
-            analytics.basic_stats.in_progress_requests,
-            analytics.basic_stats.completed_requests
-        ];
-        statusChart.update();
-
-        // Update stat cards
-        document.querySelector('.card.border-left-primary .h5').textContent = analytics.basic_stats.total_requests;
-        document.querySelector('.card.border-left-success .h5').textContent = analytics.basic_stats.completed_requests;
-        document.querySelector('.card.border-left-warning .h5').textContent = analytics.basic_stats.pending_requests;
-        document.querySelector('.card.border-left-info .h5').textContent = analytics.basic_stats.total_users;
-    }
 });
 </script>
 {% endblock %}

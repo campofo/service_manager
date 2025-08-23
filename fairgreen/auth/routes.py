@@ -13,7 +13,7 @@ from .utils import admin_required
 def login():
     """User login."""
     if current_user.is_authenticated:
-        return redirect(url_for('index'))
+        return redirect(url_for('admin.admin_dashboard'))
     
     form = LoginForm()
     if form.validate_on_submit():
@@ -26,7 +26,7 @@ def login():
             next_page = request.args.get('next')
             if not next_page or not next_page.startswith('/'):
                 if user.role == UserRole.ADMIN:
-                    next_page = url_for('admin.dashboard')
+                    next_page = url_for('admin.admin_dashboard')
                 elif user.role == UserRole.OFFICER:
                     next_page = url_for('service.intake')
                 else:

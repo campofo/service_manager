@@ -220,9 +220,16 @@ class SignaturePad {
     }
 }
 
+// CSRF Token utility
+function getCsrfToken() {
+    const metaTag = document.querySelector('meta[name="csrf-token"]');
+    return metaTag ? metaTag.getAttribute('content') : null;
+}
+
 // Export functions for global use
 window.FGLServiceManager = {
     SignaturePad: SignaturePad,
+    getCsrfToken: getCsrfToken,
     
     // Utility functions
     formatDate: function(dateString) {

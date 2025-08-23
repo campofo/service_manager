@@ -129,7 +129,6 @@
                                             {% set duration = (request.time_out - request.time_in).total_seconds() / 3600 %}
                                             {{ "%.1f"|format(duration) }}h
                                         {% else %}
-                                            {% set duration = (moment().utc() - request.time_in).total_seconds() / 3600 %}
                                             <span class="text-warning">{{ request.duration_days }}d</span>
                                         {% endif %}
                                     </td>
@@ -322,7 +321,7 @@ function updateRequestStatus(requestId, newStatus, selectElement) {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
-            'X-CSRFToken': $('meta[name=csrf-token]').attr('content')
+            'X-CSRFToken': getCsrfToken()
         },
         body: JSON.stringify({ status: newStatus })
     })
